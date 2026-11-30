@@ -142,8 +142,6 @@ export function SmokeLogin({ mode }: Props) {
     <main className="auth-page">
       <Noise animated={false} />
       <section className="auth-art" aria-label="Hypertube cinema">
-        <div className="auth-art-sheet auth-art-sheet-one" aria-hidden="true" />
-        <div className="auth-art-sheet auth-art-sheet-two" aria-hidden="true" />
         <div className="auth-art-surface">
           <SmokeCanvas />
           <a href="/" className="auth-brand">HYPERTUBE</a>

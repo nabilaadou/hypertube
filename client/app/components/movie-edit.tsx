@@ -11,6 +11,7 @@ import { movies, cinemaMedia, type Movie } from "../data/movies";
 import type { createCinemaPaperSurface, PaperPose } from "./cinema-paper-surface";
 import { compactLandingQuery, projectVideo, type ScreenCorners } from "./cinema-projection";
 import { HypertubeStatement } from "./hypertube-statement";
+import { createImageParticleSurface } from "./image-particle-surface";
 import { Noise } from "./noise";
 import { createQuoteParticleSurface } from "./quote-particle-surface";
 import { TrailerDialog } from "./trailer-dialog";
@@ -82,6 +83,8 @@ export function MovieEdit() {
   const paperCanvas = useRef<HTMLCanvasElement>(null);
   const quoteCanvas = useRef<HTMLCanvasElement>(null);
   const quoteTitle = useRef<HTMLHeadingElement>(null);
+  const imageParticlesCanvas = useRef<HTMLCanvasElement>(null);
+  const imageCard = useRef<HTMLElement>(null);
   const paperSurface = useRef<ReturnType<typeof createCinemaPaperSurface>>(null);
   const paperPose = useRef<PaperPose>({ curl: 0, twist: 0, ripple: 0, turn: 0 });
   const corners = useRef<ScreenCorners | null>(null);
@@ -162,6 +165,9 @@ export function MovieEdit() {
       const scrub = reduced ? true : compact ? 0.18 : 0.3;
       const quoteParticles = !reduced && CSS.supports("background-clip", "text") && quoteCanvas.current && quoteTitle.current
         ? createQuoteParticleSurface(quoteCanvas.current, quoteTitle.current)
+        : null;
+      const imageParticles = !reduced && imageParticlesCanvas.current && imageCard.current
+        ? createImageParticleSurface(imageParticlesCanvas.current, imageCard.current, featured.poster)
         : null;
       gsap.to(section, {
         "--track-index": lastFilm,
@@ -244,6 +250,7 @@ export function MovieEdit() {
       }
 
       const cardReveal = gsap.timeline({
+        onUpdate() { imageParticles?.draw(this.progress()); },
         scrollTrigger: {
           trigger: scrollArea,
           start: () => `top+=${section.clientHeight * (timelineEnd + timing.quoteReveal + timing.quoteHold + timing.quoteExit)} top`,
@@ -310,6 +317,7 @@ export function MovieEdit() {
           .set(section, { "--poster-paper": 0 }, 0.99);
         return () => {
           quoteParticles?.dispose();
+          imageParticles?.dispose();
           section.style.removeProperty("--poster-turn");
           section.style.removeProperty("--poster-face");
           setWallArtworkVisible(true);
@@ -544,7 +552,8 @@ export function MovieEdit() {
           </nav>
           <HypertubeStatement canvasRef={quoteCanvas} titleRef={quoteTitle} />
           <div className="landing-next">
-            <figure className="landing-next-card">
+            <canvas ref={imageParticlesCanvas} className="landing-image-particles" inert />
+            <figure ref={imageCard} className="landing-next-card">
               <Image className="landing-card-image" src={featured.poster} alt={`${featured.title} poster`} width={240} height={360} unoptimized />
               <Image className="landing-card-dots" src={featured.poster} alt="" aria-hidden="true" width={240} height={360} unoptimized />
             </figure>

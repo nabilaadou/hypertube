@@ -1,5 +1,5 @@
-import { PlaceholderPage } from "../components/placeholder-page";
+import { SmokeLogin } from "@/components/ui/smoke-login";
 
 export default function LoginPage() {
-  return <PlaceholderPage title="Login" message="The login page is coming soon." />;
+  return <SmokeLogin mode="login" />;
 }

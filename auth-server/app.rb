@@ -156,6 +156,9 @@ class AuthServer < Sinatra::Base
                         max_age: 120, httponly: true, same_site: :lax,
                         secure: settings.spring_public_url.scheme == "https")
     request.env["hypertube.authenticated_callback"] = true
+    if session.delete("hypertube.web_login")
+      return redirect "#{settings.frontend_origin}/auth/callback?#{URI.encode_www_form(code: login_code)}", 303
+    end
     JSON.generate(code: login_code, completionUrl: "#{settings.spring_public_url.origin}#{LOGIN_COMPLETE_PATH}")
   end
 
@@ -180,6 +183,7 @@ class ReauthIntent
     if request.post? && PROVIDER_START.match?(request.path) && Rack::Protection::AuthenticityToken.new(nil).accepts?(env)
       session = env["rack.session"]
       if request.params["purpose"] == "reauth"
+        session.delete("hypertube.web_login")
         started = session["hypertube.reauth_started"].to_i
         unless session["hypertube.reauth_challenge"] && started.positive? && Time.now.to_i - started < 120 && started <= Time.now.to_i
           AuthServer.clear_reauth_session(session)
@@ -187,6 +191,7 @@ class ReauthIntent
         end
       else
         AuthServer.clear_reauth_session(session)
+        session["hypertube.web_login"] = request.params["web_login"] == "true"
       end
     end
     @app.call(env)

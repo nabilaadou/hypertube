@@ -134,7 +134,6 @@ html::-webkit-scrollbar {
 
 .placeholder-page {
   --quote-background: 1;
-  --noise-duration: 750ms;
   position: relative;
   isolation: isolate;
   display: grid;
@@ -319,7 +318,7 @@ html::-webkit-scrollbar {
 
 @media (prefers-reduced-motion: no-preference) {
   .cinema-noise[data-animated="true"] > span {
-    animation: cinema-grain var(--noise-duration, 250ms) steps(1) infinite;
+    animation: cinema-grain 250ms steps(1) infinite;
   }
 }
 

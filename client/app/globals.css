@@ -138,10 +138,13 @@ html::-webkit-scrollbar {
   --quote-background: 0;
   --quote-scale: 5.1;
   --quote-opacity: 0;
+  --quote-exit-opacity: 1;
   --quote-ink: #b6ae9f;
   --quote-fill: -25%;
   --quote-exit-fill: -15%;
   --quote-marks-opacity: 1;
+  --landing-card-visible: 0;
+  --landing-card-y: 100cqh;
   --quote-marks-y: -74cqh;
   --quote-credit-y: 62cqh;
   --quote-credit-opacity: 0;
@@ -527,14 +530,14 @@ html::-webkit-scrollbar {
   color: var(--quote-ink);
   font: 800 clamp(2rem, min(8.2cqw, 12.8cqh), 7.5rem) / 1.22 var(--font-firjar-arabic), Tahoma, sans-serif;
   font-stretch: 75%;
-  opacity: var(--quote-opacity);
+  opacity: calc(var(--quote-opacity) * var(--quote-exit-opacity));
   transform: scale(var(--quote-scale));
 }
 
 .hypertube-quote-credit {
   color: var(--color-paper);
   font: 400 clamp(0.875rem, 1.16cqw, 1.125rem) / 1.5 var(--font-firjar-arabic), Tahoma, sans-serif;
-  opacity: var(--quote-credit-opacity);
+  opacity: calc(var(--quote-credit-opacity) * var(--quote-marks-opacity));
   transform: translateY(var(--quote-credit-y));
 }
 
@@ -554,17 +557,20 @@ html::-webkit-scrollbar {
 }
 
 .landing-next {
-  --quote-background: 1;
-  position: relative;
+  position: absolute;
+  inset: 0;
   display: grid;
-  min-height: 100svh;
   place-items: center;
   overflow: hidden;
-  background: radial-gradient(ellipse at 25% 33%, #292137, #21192b 58%, #17121e);
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .landing-next-card {
   position: relative;
+  visibility: visible;
+  opacity: var(--landing-card-visible);
+  transform: translateY(var(--landing-card-y));
   width: clamp(10rem, 20vw, 17rem);
   overflow: hidden;
   background: #100d15;

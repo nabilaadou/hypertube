@@ -25,10 +25,12 @@ type LandingTiming = {
   quoteReveal: number;
   quoteHold: number;
   quoteExit: number;
+  cardReveal: number;
+  cardHold: number;
 };
 
-const desktopTiming: LandingTiming = { handoff: 1.8, perFilm: 0.66, quoteReveal: 2.35, quoteHold: 0.6, quoteExit: 1.5 };
-const compactTiming: LandingTiming = { handoff: 1.42, perFilm: 0.52, quoteReveal: 1.65, quoteHold: 0.5, quoteExit: 1.1 };
+const desktopTiming: LandingTiming = { handoff: 1.8, perFilm: 0.66, quoteReveal: 2.35, quoteHold: 0.6, quoteExit: 1.5, cardReveal: 1, cardHold: 0.35 };
+const compactTiming: LandingTiming = { handoff: 1.42, perFilm: 0.52, quoteReveal: 1.65, quoteHold: 0.5, quoteExit: 1.1, cardReveal: 0.8, cardHold: 0.3 };
 const desktopLayout = { compact: false, timing: desktopTiming };
 const compactLayout = { compact: true, timing: compactTiming };
 const lastFilm = movies.length - 1;
@@ -38,7 +40,7 @@ function filmPosition(timing: LandingTiming, index: number) {
 }
 
 function runwayHeight(timing: LandingTiming) {
-  return `${(1 + filmPosition(timing, lastFilm) + timing.quoteReveal + timing.quoteHold + timing.quoteExit) * 100}svh`;
+  return `${(1 + filmPosition(timing, lastFilm) + timing.quoteReveal + timing.quoteHold + timing.quoteExit + timing.cardReveal + timing.cardHold) * 100}svh`;
 }
 
 const runwayStyle: CSSProperties & Record<"--desktop-runway-height" | "--compact-runway-height", string> = {
@@ -233,12 +235,26 @@ export function MovieEdit() {
         },
       });
       if (reduced) {
-        quoteExit.set(section, { "--quote-opacity": 0, "--quote-credit-opacity": 0, "--quote-marks-opacity": 0 }, 0.5);
+        quoteExit.set(section, { "--quote-exit-opacity": 0, "--quote-marks-opacity": 0 }, 0.5);
       } else {
         quoteExit
           .to(section, { "--quote-exit-fill": "115%", duration: 0.55, ease: "none" }, 0)
-          .to(section, { "--quote-credit-opacity": 0, "--quote-marks-opacity": 0, duration: 0.3, ease: "none" }, 0)
-          .to(section, { "--quote-opacity": 0, duration: 0.35, ease: "none" }, 0.65);
+          .to(section, { "--quote-marks-opacity": 0, duration: 0.3, ease: "none" }, 0)
+          .to(section, { "--quote-exit-opacity": 0, duration: 0.35, ease: "none" }, 0.65);
+      }
+
+      const cardReveal = gsap.timeline({
+        scrollTrigger: {
+          trigger: scrollArea,
+          start: () => `top+=${section.clientHeight * (timelineEnd + timing.quoteReveal + timing.quoteHold + timing.quoteExit)} top`,
+          end: () => `+=${section.clientHeight * timing.cardReveal}`,
+          scrub,
+        },
+      });
+      if (reduced) {
+        cardReveal.set(section, { "--landing-card-visible": 1, "--landing-card-y": "0cqh" }, 0.5);
+      } else {
+        cardReveal.to(section, { "--landing-card-visible": 1, "--landing-card-y": "0cqh", duration: 1, ease: "none" });
       }
 
       const animation = gsap.timeline({
@@ -441,7 +457,6 @@ export function MovieEdit() {
   const playbackAction = playback === "playing" ? "Pause" : "Play";
 
   return (
-    <>
     <div ref={runway} className="cinema-runway" style={runwayStyle}>
       <section id="opening" aria-labelledby="opening-title" ref={stage} data-phase={phase} data-timeline-active={timelineVisible} className="cinema-stage sticky top-0 isolate h-svh overflow-clip bg-theater text-paper">
         <div ref={worldLayer} className="cinema-world" data-lights-on={lightsOn}>
@@ -525,6 +540,11 @@ export function MovieEdit() {
             ))}
           </nav>
           <HypertubeStatement canvasRef={quoteCanvas} titleRef={quoteTitle} />
+          <div className="landing-next">
+            <figure className="landing-next-card">
+              <Image src={featured.poster} alt={`${featured.title} poster`} width={240} height={360} unoptimized />
+            </figure>
+          </div>
         </section>
 
         {phase === "cinema" && wallPoster && playback !== "unavailable" && (
@@ -614,12 +634,5 @@ export function MovieEdit() {
         )}
       </section>
     </div>
-    <section className="landing-next" aria-label="Featured film">
-      <Noise animated={false} />
-      <figure className="landing-next-card">
-        <Image src={featured.poster} alt={`${featured.title} poster`} width={240} height={360} unoptimized />
-      </figure>
-    </section>
-    </>
   );
 }

@@ -14,9 +14,9 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-dm-sans), Arial, sans-serif;
-  --font-display: var(--font-barlow), Impact, sans-serif;
-  --font-mono: var(--font-ibm-plex), monospace;
+  --font-sans: "beachwood-variable", Arial, sans-serif;
+  --font-display: "beachwood-variable", Impact, sans-serif;
+  --font-mono: "beachwood-variable", monospace;
 }
 
 @property --trailer-offset {
@@ -45,6 +45,98 @@ html {
 html::-webkit-scrollbar {
   display: none;
 }
+
+.site-menu-trigger {
+  display: grid;
+  justify-self: end;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+}
+
+.site-menu-trigger span {
+  width: 18px;
+  height: 2px;
+  background: currentColor;
+  transform: skewX(-30deg);
+}
+
+.site-menu-trigger-offset { margin-left: 5px; }
+
+.site-menu {
+  --quote-background: 1;
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  overflow: auto;
+  border: 0;
+  padding: max(5rem, env(safe-area-inset-top)) var(--spacing-page);
+  background: radial-gradient(ellipse at 25% 33%, #292137, #17121e 70%, #100d15);
+  color: var(--color-paper);
+}
+
+.site-menu::backdrop { background: #100d15aa; }
+
+.site-menu-brand, .site-menu-close {
+  position: absolute;
+  z-index: 1;
+  top: max(1.5rem, env(safe-area-inset-top));
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  color: var(--color-paper);
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.site-menu-brand { left: var(--spacing-page); text-decoration: none; font-weight: 800; }
+.site-menu-close { right: var(--spacing-page); cursor: pointer; }
+
+.site-menu-nav {
+  position: relative;
+  display: flex;
+  min-height: calc(100svh - 10rem);
+  max-width: 65rem;
+  margin: auto;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 0.6rem clamp(1rem, 2.5vw, 2rem);
+  text-align: center;
+}
+
+.site-menu-link {
+  color: #b8b0bd;
+  font-size: clamp(2.25rem, 6vw, 5rem);
+  font-weight: 800;
+  line-height: 1;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: color 180ms ease;
+}
+
+.site-menu-link:hover, .site-menu-link:focus-visible { color: var(--color-paper); }
+
+.placeholder-page {
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  padding: 6rem var(--spacing-page);
+  background: radial-gradient(ellipse at 25% 33%, #292137, #17121e 70%, #100d15);
+  text-align: center;
+}
+
+.placeholder-page h1 { font-size: clamp(3rem, 9vw, 7rem); font-weight: 800; line-height: 1; text-transform: uppercase; }
+.placeholder-page p { margin-top: 1rem; color: var(--color-muted); }
+.placeholder-home { position: absolute; top: 2rem; left: var(--spacing-page); color: var(--color-paper); }
 
 .cinema-stage {
   container-type: size;
@@ -255,7 +347,7 @@ html::-webkit-scrollbar {
   color: transparent;
   background: linear-gradient(#4e3075e6, #30204ae6 66%, #22163064);
   background-clip: text;
-  font: 800 min(22cqw, 39cqh) / 0.88 var(--font-firjar), var(--font-barlow), Impact, sans-serif;
+  font: 800 min(22cqw, 39cqh) / 0.88 var(--font-display);
   font-stretch: 75%;
   letter-spacing: -0.028em;
   text-transform: uppercase;
@@ -277,7 +369,7 @@ html::-webkit-scrollbar {
   min-width: 2.75rem;
   padding-inline: 0.25rem;
   color: #8c7c98e6;
-  font: 600 clamp(1.65rem, min(7.3cqw, 10.4cqh), 5rem) / 1 var(--font-firjar), var(--font-barlow), Impact, sans-serif;
+  font: 600 clamp(1.65rem, min(7.3cqw, 10.4cqh), 5rem) / 1 var(--font-display);
   font-stretch: 75%;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -399,7 +491,7 @@ html::-webkit-scrollbar {
   text-wrap: balance;
   text-transform: uppercase;
   color: #e8d7cde6;
-  font: 400 clamp(0.6rem, 0.78cqw, 0.76rem) / 1.35 var(--font-ibm-plex), monospace;
+  font: 400 clamp(0.6rem, 0.78cqw, 0.76rem) / 1.35 var(--font-mono);
   letter-spacing: 0.14em;
   transform: translateX(-50%);
 }

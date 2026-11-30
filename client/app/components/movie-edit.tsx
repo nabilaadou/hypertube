@@ -252,9 +252,12 @@ export function MovieEdit() {
         },
       });
       if (reduced) {
-        cardReveal.set(section, { "--landing-card-visible": 1 }, 0.5);
+        cardReveal.set(section, { "--landing-card-visible": 1, "--landing-image-fill": "100%", "--landing-dots-opacity": 0, "--landing-dots-scale": 1 }, 0.5);
       } else {
-        cardReveal.to(section, { "--landing-card-visible": 1, duration: 1, ease: "none" });
+        cardReveal
+          .to(section, { "--landing-card-visible": 1, "--landing-dots-scale": 1, duration: 0.55, ease: "sine.out" }, 0)
+          .to(section, { "--landing-image-fill": "100%", duration: 0.45, ease: "none" }, 0.55)
+          .to(section, { "--landing-dots-opacity": 0, duration: 0.12, ease: "none" }, 0.88);
       }
 
       const animation = gsap.timeline({
@@ -542,7 +545,8 @@ export function MovieEdit() {
           <HypertubeStatement canvasRef={quoteCanvas} titleRef={quoteTitle} />
           <div className="landing-next">
             <figure className="landing-next-card">
-              <Image src={featured.poster} alt={`${featured.title} poster`} width={240} height={360} unoptimized />
+              <Image className="landing-card-image" src={featured.poster} alt={`${featured.title} poster`} width={240} height={360} unoptimized />
+              <Image className="landing-card-dots" src={featured.poster} alt="" aria-hidden="true" width={240} height={360} unoptimized />
             </figure>
           </div>
         </section>

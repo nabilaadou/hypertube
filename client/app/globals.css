@@ -144,6 +144,9 @@ html::-webkit-scrollbar {
   --quote-exit-fill: -15%;
   --quote-marks-opacity: 1;
   --landing-card-visible: 0;
+  --landing-image-fill: 0%;
+  --landing-dots-opacity: 1;
+  --landing-dots-scale: 1.08;
   --quote-marks-y: -74cqh;
   --quote-credit-y: 62cqh;
   --quote-credit-opacity: 0;
@@ -569,11 +572,7 @@ html::-webkit-scrollbar {
   position: relative;
   visibility: visible;
   opacity: var(--landing-card-visible);
-  filter: brightness(calc(0.35 + 0.65 * var(--landing-card-visible)));
   width: clamp(10rem, 20vw, 17rem);
-  overflow: hidden;
-  background: #100d15;
-  box-shadow: 0 24px 70px #09060d80;
 }
 
 .landing-next-card img {
@@ -582,6 +581,20 @@ html::-webkit-scrollbar {
   height: auto;
   aspect-ratio: 2 / 3;
   object-fit: cover;
+}
+
+.landing-card-image {
+  mask-image: linear-gradient(to right, #000 var(--landing-image-fill), transparent var(--landing-image-fill));
+}
+
+.landing-next-card .landing-card-dots {
+  position: absolute;
+  inset: 0;
+  opacity: var(--landing-dots-opacity);
+  transform: scale(var(--landing-dots-scale));
+  filter: grayscale(1) sepia(0.45) brightness(0.82);
+  mask-image: radial-gradient(circle, #000 0.7px, transparent 1px);
+  mask-size: 3px 3px;
 }
 
 .cinema-control-icon {

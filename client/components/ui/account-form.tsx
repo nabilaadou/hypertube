@@ -72,7 +72,7 @@ export function AccountForm({ mode }: Props) {
         <a href="/" aria-label="Hypertube home" className="font-display text-3xl leading-none font-black tracking-wide uppercase md:text-4xl">Hypertube</a>
         <SiteMenu />
       </header>
-      <section className="auth-form-section" aria-labelledby="auth-title">
+      <section className={`auth-form-section${register ? "" : " auth-form-section-centered"}`} aria-labelledby="auth-title">
         <h1 id="auth-title">{register ? "Register" : "Login"}</h1>
         <div className="auth-form-wrap">
           {signedIn ? <div className="auth-success" role="status"><p>You're signed in.</p><a href="/">Return to the home page <ArrowRight size={16} /></a></div> : (

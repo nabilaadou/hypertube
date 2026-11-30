@@ -27,7 +27,9 @@ export function AccountForm({ mode }: Props) {
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [signedIn, setSignedIn] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [providerStatus, setProviderStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [providerAttempt, setProviderAttempt] = useState(0);
   const [providers, setProviders] = useState<{ csrfToken: string; providers: string[] } | null>(null);
   useEffect(() => {
     const oauthError = new URLSearchParams(window.location.search).get("oauth_error");
@@ -39,29 +41,51 @@ export function AccountForm({ mode }: Props) {
     let retry: ReturnType<typeof setTimeout> | undefined;
     const loadProviders = async () => {
       try {
-        const response = await fetch("/oauth/providers", { credentials: "same-origin", signal: controller.signal });
+        const response = await fetch(`/oauth/providers?attempt=${providerAttempt}`, { credentials: "same-origin", signal: controller.signal });
         if (!response.ok) throw new Error("Provider service unavailable");
         const value = await response.json();
         if (!value || !Array.isArray(value.providers) || typeof value.csrfToken !== "string") throw new Error("Invalid provider response");
         setProviders(value);
+        setProviderStatus("ready");
       } catch {
-        if (!controller.signal.aborted) retry = setTimeout(loadProviders, 5000);
+        if (!controller.signal.aborted) {
+          setProviderStatus("error");
+          retry = setTimeout(loadProviders, 5000);
+        }
       }
     };
     void loadProviders();
     return () => { controller.abort(); if (retry) clearTimeout(retry); };
-  }, []);
+  }, [providerAttempt]);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy) return;
     const data = new FormData(event.currentTarget);
-    const passwordLength = Array.from(String(data.get("password") || "")).length;
-    if (register && (passwordLength < 12 || passwordLength > 128)) {
-      setError("Your password must contain 12–128 characters.");
+    const errors: Record<string, string> = {};
+    if (register) {
+      for (const field of ["firstName", "lastName"]) {
+        const value = String(data.get(field) || "");
+        if (!value.trim() || value.includes("\0") || Array.from(value).length > 128) {
+          errors[field] = "Enter a name of up to 128 characters.";
+        }
+      }
+      const username = String(data.get("username") || "").normalize("NFC");
+      if (Array.from(username).length < 3 || Array.from(username).length > 30 || !/^[\p{L}\p{Nd}_]+$/u.test(username)) {
+        errors.username = "Use 3–30 letters, digits, or underscores.";
+      }
+      const passwordLength = Array.from(String(data.get("password") || "")).length;
+      if (passwordLength < 12 || passwordLength > 128) {
+        errors.password = "Use 12–128 characters for your password.";
+      }
+    }
+    setFieldErrors(errors);
+    if (Object.keys(errors).length) {
+      const firstField = event.currentTarget.elements.namedItem(Object.keys(errors)[0]);
+      if (firstField instanceof HTMLElement) firstField.focus();
       return;
     }
     setBusy(true); setError("");
-    try { await submitCredentials(mode, data); setSignedIn(true); }
+    try { await submitCredentials(mode, data); window.location.assign("/"); }
     catch (problem) { setError(problem instanceof Error ? problem.message : "Something went wrong. Please try again."); }
     finally { setBusy(false); }
   };
@@ -75,21 +99,8 @@ export function AccountForm({ mode }: Props) {
       <section className="auth-form-section auth-form-section-centered" aria-labelledby="auth-title">
         <h1 id="auth-title">{register ? "Register" : "Login"}</h1>
         <div className="auth-form-wrap">
-          {signedIn ? <div className="auth-success" role="status"><p>You're signed in.</p><a href="/">Return to the home page <ArrowRight size={16} /></a></div> : (
-            <form onSubmit={submit} className="auth-form">
-              {register && <div className="auth-name-row"><label>First name<input name="firstName" autoComplete="given-name" required /></label><label>Last name<input name="lastName" autoComplete="family-name" required /></label></div>}
-              {register && <label>Email<input name="email" type="email" autoComplete="email" maxLength={254} required /></label>}
-              <label>Username<input name="username" autoComplete="username" required /></label>
-              <div><label htmlFor="password">Password</label><div className="auth-password"><input id="password" name="password" type={showPassword ? "text" : "password"} autoComplete={register ? "new-password" : "current-password"} required /><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></div></div>
-              {!register && <a className="auth-forgot" href="/reset-password">Forgot password?</a>}
-              {register && <p className="auth-hint">Use 12–128 characters for your password.</p>}
-              {error && <p className="auth-error" role="alert">{error}</p>}
-              <button className="auth-submit" disabled={busy} type="submit">{busy ? "Please wait…" : <>{register ? "Create account" : "Sign in"}<ArrowRight size={17} /></>}</button>
-            </form>
-          )}
-          {!signedIn && <p className="auth-switch">{register ? "Already have an account?" : "New here?"} <a href={register ? "/login" : "/register"}>{register ? "Sign in" : "Create an account"}</a></p>}
-          {!signedIn && <div className="auth-providers">
-            <div className="auth-divider">Or continue with</div>
+          <div className="auth-providers">
+            <div className="auth-divider">Continue with</div>
             <div className="auth-provider-row">
               {([{ label: "Google", id: "google_oauth2" }, { label: "42", id: "marvin" }] as const).map(({ label, id }) => (
                 <form key={id} method="post" action={`${process.env.NEXT_PUBLIC_AUTH_URL || "http://localhost:4567"}/auth/${id}`}>
@@ -99,9 +110,24 @@ export function AccountForm({ mode }: Props) {
                 </form>
               ))}
             </div>
-            {!providers && <p className="auth-hint">Provider sign-in is unavailable until the authentication service is running.</p>}
-            {providers && providers.providers.length === 0 && <p className="auth-hint">Provider sign-in is not configured.</p>}
-          </div>}
+            {providerStatus === "loading" && <p className="auth-provider-status" role="status">Loading sign-in options…</p>}
+            {providerStatus === "error" && <p className="auth-provider-status" role="status">Sign-in options are unavailable. <button type="button" onClick={() => { setProviderStatus("loading"); setProviderAttempt((attempt) => attempt + 1); }}>Try again</button></p>}
+            {providerStatus === "ready" && providers?.providers.length === 0 && <p className="auth-provider-status">Provider sign-in is not configured.</p>}
+          </div>
+          <p className="auth-method-divider">Or continue with your username</p>
+          {register && <p className="auth-required">All fields are required.</p>}
+            <form onSubmit={submit} className="auth-form">
+              {register && <div className="auth-name-row">{([ ["firstName", "First name", "given-name"], ["lastName", "Last name", "family-name"] ] as const).map(([name, label, autocomplete]) => <label key={name}>{label}<input name={name} autoComplete={autocomplete} required aria-invalid={!!fieldErrors[name]} aria-describedby={fieldErrors[name] ? `${name}-error` : undefined} />{fieldErrors[name] && <span id={`${name}-error`} className="auth-field-error">{fieldErrors[name]}</span>}</label>)}</div>}
+              {register && <label>Email<input name="email" type="email" autoComplete="email" maxLength={254} required /></label>}
+              <label>Username<input name="username" autoComplete="username" required aria-invalid={!!fieldErrors.username} aria-describedby={register ? "username-hint" : undefined} />{register && <span id="username-hint" className={fieldErrors.username ? "auth-field-error" : "auth-field-hint"}>{fieldErrors.username || "3–30 letters, digits, or underscores."}</span>}</label>
+              <div><label htmlFor="password">Password</label><div className="auth-password"><input id="password" name="password" type={showPassword ? "text" : "password"} autoComplete={register ? "new-password" : "current-password"} aria-invalid={!!fieldErrors.password} aria-describedby={register ? "password-hint" : undefined} required /><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></div></div>
+              {!register && <a className="auth-forgot" href="/reset-password">Forgot password?</a>}
+              {register && <p id="password-hint" className={fieldErrors.password ? "auth-field-error" : "auth-hint"}>{fieldErrors.password || "Use 12–128 characters for your password."}</p>}
+              {error && <p className="auth-error" role="alert">{error}</p>}
+              <button className="auth-submit" disabled={busy} type="submit">{busy ? "Please wait…" : <>{register ? "Create account" : "Sign in"}<ArrowRight size={17} /></>}</button>
+            </form>
+          <p className="auth-switch">{register ? "Already have an account?" : "New here?"} <a href={register ? "/login" : "/register"}>{register ? "Sign in" : "Create an account"}</a></p>
+
         </div>
       </section>
     </main>

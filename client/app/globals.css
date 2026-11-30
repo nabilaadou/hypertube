@@ -14,9 +14,9 @@
 }
 
 @theme inline {
-  --font-sans: "beachwood-variable", Arial, sans-serif;
-  --font-display: "beachwood-variable", Impact, sans-serif;
-  --font-mono: "beachwood-variable", monospace;
+  --font-sans: var(--font-dm-sans), Arial, sans-serif;
+  --font-display: var(--font-barlow), Impact, sans-serif;
+  --font-mono: var(--font-ibm-plex), monospace;
 }
 
 @property --trailer-offset {
@@ -115,6 +115,7 @@ html::-webkit-scrollbar {
 
 .site-menu-link {
   color: #b8b0bd;
+  font-family: var(--font-display);
   font-size: clamp(2.25rem, 6vw, 5rem);
   font-weight: 800;
   line-height: 1;
@@ -347,7 +348,7 @@ html::-webkit-scrollbar {
   color: transparent;
   background: linear-gradient(#4e3075e6, #30204ae6 66%, #22163064);
   background-clip: text;
-  font: 800 min(22cqw, 39cqh) / 0.88 var(--font-display);
+  font: 800 min(22cqw, 39cqh) / 0.88 var(--font-firjar), var(--font-barlow), Impact, sans-serif;
   font-stretch: 75%;
   letter-spacing: -0.028em;
   text-transform: uppercase;
@@ -369,7 +370,7 @@ html::-webkit-scrollbar {
   min-width: 2.75rem;
   padding-inline: 0.25rem;
   color: #8c7c98e6;
-  font: 600 clamp(1.65rem, min(7.3cqw, 10.4cqh), 5rem) / 1 var(--font-display);
+  font: 600 clamp(1.65rem, min(7.3cqw, 10.4cqh), 5rem) / 1 var(--font-firjar), var(--font-barlow), Impact, sans-serif;
   font-stretch: 75%;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -491,7 +492,7 @@ html::-webkit-scrollbar {
   text-wrap: balance;
   text-transform: uppercase;
   color: #e8d7cde6;
-  font: 400 clamp(0.6rem, 0.78cqw, 0.76rem) / 1.35 var(--font-mono);
+  font: 400 clamp(0.6rem, 0.78cqw, 0.76rem) / 1.35 var(--font-ibm-plex), monospace;
   letter-spacing: 0.14em;
   transform: translateX(-50%);
 }

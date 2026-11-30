@@ -133,15 +133,20 @@ html::-webkit-scrollbar {
 }
 
 .placeholder-page {
+  --quote-background: 1;
+  position: relative;
+  isolation: isolate;
   display: grid;
   min-height: 100svh;
   place-items: center;
+  overflow: hidden;
   padding: 6rem var(--spacing-page);
   background: radial-gradient(ellipse at 25% 33%, #292137, #17121e 70%, #100d15);
   text-align: center;
 }
 
-.placeholder-page h1 { font-size: clamp(3rem, 9vw, 7rem); font-weight: 800; line-height: 1; text-transform: uppercase; }
+.placeholder-content { position: relative; }
+.placeholder-page h1 { font-family: var(--font-firjar), var(--font-barlow), Impact, sans-serif; font-stretch: 75%; font-size: clamp(3rem, 9vw, 7rem); font-weight: 800; line-height: 1; text-transform: uppercase; }
 .placeholder-page p { margin-top: 1rem; color: var(--color-muted); }
 .placeholder-home { position: absolute; top: 2rem; left: var(--spacing-page); color: var(--color-paper); }
 

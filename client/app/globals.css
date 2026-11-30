@@ -1022,7 +1022,7 @@ html::-webkit-scrollbar {
   gap: 2.5rem;
   padding-block: clamp(2rem, 8svh, 6rem) 4rem;
 }
-.auth-form-section-centered h1 { text-align: center; }
+.auth-form-section-centered h1 { font-size: clamp(3rem, 10vw, 7rem); text-align: center; }
 .auth-form-section-centered .auth-form-wrap { width: min(100%, 29rem); justify-self: center; }
 
 @media (width < 48rem) {

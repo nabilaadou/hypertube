@@ -957,8 +957,9 @@ html::-webkit-scrollbar {
 }
 
 .auth-form-section h1 {
-  font: 800 clamp(3rem, 9vw, 12rem)/0.9 var(--font-firjar), var(--font-barlow), Impact, sans-serif;
-  text-transform: uppercase;
+  @apply font-display font-black tracking-wide uppercase;
+  font-size: clamp(3rem, 9vw, 12rem);
+  line-height: 0.9;
 }
 .auth-form-wrap { min-width: 0; }
 

@@ -1,5 +1,5 @@
-import { SmokeLogin } from "@/components/ui/smoke-login";
+import { AccountForm } from "@/components/ui/account-form";
 
 export default function RegisterPage() {
-  return <SmokeLogin mode="register" />;
+  return <AccountForm mode="register" />;
 }

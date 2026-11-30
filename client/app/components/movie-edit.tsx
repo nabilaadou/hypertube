@@ -252,9 +252,9 @@ export function MovieEdit() {
         },
       });
       if (reduced) {
-        cardReveal.set(section, { "--landing-card-visible": 1, "--landing-card-y": "0cqh" }, 0.5);
+        cardReveal.set(section, { "--landing-card-visible": 1 }, 0.5);
       } else {
-        cardReveal.to(section, { "--landing-card-visible": 1, "--landing-card-y": "0cqh", duration: 1, ease: "none" });
+        cardReveal.to(section, { "--landing-card-visible": 1, duration: 1, ease: "none" });
       }
 
       const animation = gsap.timeline({

@@ -242,7 +242,7 @@ export default function ImageBox(props: Partial<ImageBoxProps>) {
 
     const perimeterCells = 2 * cols + 2 * rows
     const countMatched = Math.min(0.5, (2 * rows * cellDepth) / perimeterCells)
-    const fillChance = cellMode === "square" ? (countMatched + 0.5) / 2 : 0.5
+    const fillChance = cellMode === "square" ? (countMatched + 1) / 2 : 0.75
     const fogFar = fogFarFor(segCount, segDepth)
 
     const scene = new THREE.Scene()

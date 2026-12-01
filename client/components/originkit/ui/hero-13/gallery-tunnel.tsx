@@ -14,16 +14,8 @@ function asset(file: string) {
  * Ported from the units.gr hero — a minified webpack bundle, rebuilt from the
  * class that drove it.
  *
- * A tunnel of segments rushes past the camera forever. Every other segment is
- * papered with slabs: each slot is a coin flip between an image and a block of
- * colour, and only about half the slots take one at all, so the walls never
- * settle into a pattern. Hold the pointer down and the whole thing accelerates —
- * that is what "Press to Start" is asking for.
- *
- * The original leaned on GSAP for two tweens and a 10000vh spacer for page
- * scroll. Neither is here: the spacer was a red herring (the tunnel drives itself
- * off its own velocity, never off scroll position), and two eases are not worth a
- * dependency.
+ * Moving tunnel panels cycle through the supplied images. Each poster keeps
+ * its original proportions as segments pass and are recycled.
  */
 
 // Shown before anything is uploaded, and in the code preview, which renders with
@@ -248,29 +240,10 @@ export default function ImageBox(props: Partial<ImageBoxProps>) {
     // stretches or shortens the tunnel itself.
     const segCount = Math.max(6, Math.round(TUNNEL_LENGTH / segDepth))
 
-    // How likely a slot in a taking row is to be filled.
-    //
-    // Two things pull against each other here. Coverage of the wall is just
-    // 0.5 x this, whatever the cell size, because the cells tile it
-    // completely — so matching Stretched on coverage means the same flat
-    // 0.5, which buried the walls in images: Square's cells are far smaller
-    // and there are far more of them. Matching it on the NUMBER of slabs
-    // per unit of tunnel instead lands near a tenth of the wall covered,
-    // which reads as bare.
-    //
-    // So Square sits halfway between the two — noticeably fewer and larger
-    // gaps than a flat coin, without the walls emptying out.
-    const perimeterCells = 2 * cols + 2 * rows
-    const countMatched = Math.min(
-      0.5,
-      (2 * rows * cellDepth) / perimeterCells
-    )
-    const fillChance =
-      cellMode === "square" ? (countMatched + 0.5) / 2 : 0.5
     const fogFar = fogFarFor(segCount, segDepth)
 
     const scene = new THREE.Scene()
-    scene.background = new THREE.Color(background)
+    scene.background = null
 
     // Haze at the far end, in the background's own colour, so the tunnel
     // dissolves into the backdrop instead of ending at a hard mouth. Without
@@ -293,9 +266,10 @@ export default function ImageBox(props: Partial<ImageBoxProps>) {
     const renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
-      alpha: false,
+      alpha: true,
       powerPreference: "high-performance",
     })
+    renderer.setClearColor(background, 0)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
 
     const loader = new THREE.TextureLoader()
@@ -422,8 +396,6 @@ export default function ImageBox(props: Partial<ImageBoxProps>) {
 
     // Counters, not random picks: stepping through the lists by a stride
     // keeps neighbouring slabs off the same image or colour.
-    let populateIndex = 0
-    let colorIndex = 0
     let imageIndex = 0
 
     /** A tube on a shared geometry — position and rotation do the rest. */
@@ -484,46 +456,15 @@ export default function ImageBox(props: Partial<ImageBoxProps>) {
       }
     }
 
-    /**
-     * Re-deal a segment's walls.
-     *
-     * Only every other segment gets anything, only about half of each one's
-     * slots are taken, and each slot that is taken is a coin flip between an
-     * image and a block of colour. Three rolls of the dice, which is what
-     * stops the tunnel reading as wallpaper.
-     *
-     * Nothing is created or destroyed here — the meshes already exist, and
-     * this only points them at a different shared material.
-     */
     function populate(group: THREE.Group) {
-      // Every other ROW of cells takes slabs, not every other segment. A
-      // segment is depthCells rows deep now, so alternating by segment
-      // laid down that many solid rows and then that many empty ones —
-      // which is what read as batches. The counter advances by the rows a
-      // segment holds, so the stripe carries on unbroken across the join.
-      const baseRow = populateIndex
-      populateIndex += depthCells
       const slabs = group.userData.slabs as THREE.Mesh[]
-
-      for (let i = 0; i < slabs.length; i++) {
-        const slab = slabs[i]
-        const takesSlabs = (baseRow + SLOTS[i].d) % 2 === 0
-        if (!takesSlabs || Math.random() > fillChance) {
-          slab.visible = false
-          continue
-        }
+      for (const slab of slabs) {
+        const material = imageMats[imageIndex % imageMats.length]
         slab.visible = true
         slab.scale.set(1, 1, 1)
-        if (Math.random() > 0.5) {
-          slab.material =
-            colorMats[(5 * colorIndex) % colorMats.length]
-          colorIndex++
-        } else {
-          slab.material =
-            imageMats[imageIndex % imageMats.length]
-          fitPoster(slab, imageMats[imageIndex % imageMats.length])
-          imageIndex++
-        }
+        slab.material = material
+        fitPoster(slab, material)
+        imageIndex++
       }
     }
 

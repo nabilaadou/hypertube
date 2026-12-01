@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import GalleryTunnel from "./gallery-tunnel";
 
 const tunnelColors = ["#201729", "#2b2033", "#18121e"];
-const posters = ["0.png", "1.jpg", "2.jpg", "3.jpg", "4.png", "5.jpg", "6.jpg", "7.jpg", "8.png", "9.jpg", "inception.jpg", "interstellar.jpg", "the-matrix.jpg", "spirited-away.jpg", "parasite.jpg", "the-grand-budapest-hotel.jpg", "dune.jpg", "the-shawshank-redemption.jpg", "pulp-fiction.jpg", "the-dark-knight.jpg", "breaking-bad.jpg", "dark.jpg"].map((file) => `/movie-posters/${file}`);
+const posters = ["0.png", "1.jpg", "2.jpg", "3.jpg", "4.png", "5.jpg", "6.jpg", "7.jpg", "8.png", "9.jpg", "inception.jpg", "interstellar.jpg", "the-matrix.jpg", "spirited-away.jpg", "parasite.jpg", "the-grand-budapest-hotel.jpg", "dune.jpg", "the-shawshank-redemption.jpg", "pulp-fiction.jpg", "the-dark-knight.jpg", "breaking-bad.jpg", "dark.jpg", "fight-club.jpg", "the-godfather.jpg", "forrest-gump.jpg", "blade-runner-2049.jpg", "the-truman-show.jpg", "whiplash.jpg", "oppenheimer.jpg", "arrival.jpg", "game-of-thrones.jpg", "stranger-things.jpg", "chernobyl.jpg", "the-last-of-us.jpg"].map((file) => `/movie-posters/${file}`);
 
 export function Section20Hero() {
   const [images, setImages] = useState<string[]>([]);

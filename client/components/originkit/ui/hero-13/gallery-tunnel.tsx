@@ -305,6 +305,21 @@ export default function ImageBox(props: Partial<ImageBoxProps>) {
     // the two walls the other.
     const geoFloor = new THREE.PlaneGeometry(colW, cellDepth)
     const geoWall = new THREE.PlaneGeometry(cellDepth, rowH)
+    const floorOutline = new THREE.EdgesGeometry(geoFloor)
+    const wallOutline = new THREE.EdgesGeometry(geoWall)
+    const outlineMaterial = new THREE.LineBasicMaterial({ color: 0xe2d7e8, transparent: true, opacity: 0.24 })
+    const shadowCanvas = document.createElement("canvas")
+    shadowCanvas.width = 128
+    shadowCanvas.height = 128
+    const shadowContext = shadowCanvas.getContext("2d")
+    if (shadowContext) {
+      shadowContext.shadowColor = "rgba(0, 0, 0, 0.55)"
+      shadowContext.shadowBlur = 8
+      shadowContext.fillStyle = "rgba(0, 0, 0, 0.45)"
+      shadowContext.fillRect(8, 8, 112, 112)
+    }
+    const shadowTexture = new THREE.CanvasTexture(shadowCanvas)
+    const shadowMaterial = new THREE.MeshBasicMaterial({ map: shadowTexture, transparent: true, depthWrite: false, side: THREE.DoubleSide })
 
     // Three cover every tube: along the tunnel, across it, and up it. The
     // long one spans the whole run, because the rails are one static
@@ -497,6 +512,12 @@ export default function ImageBox(props: Partial<ImageBoxProps>) {
       // The slab pool: one mesh per slot, for the life of the component.
       const slabs: THREE.Mesh[] = SLOTS.map((slot) => {
         const m = new THREE.Mesh(slot.geo, colorMats[0])
+        const shadow = new THREE.Mesh(slot.geo, shadowMaterial)
+        shadow.scale.set(1.12, 1.12, 1)
+        shadow.position.set(0.015, -0.02, -0.003)
+        const outline = new THREE.LineSegments(slot.geo === geoFloor ? floorOutline : wallOutline, outlineMaterial)
+        outline.position.z = 0.002
+        m.add(shadow, outline)
         m.position.copy(slot.pos)
         m.rotation.copy(slot.rot)
         m.visible = false
@@ -652,6 +673,11 @@ export default function ImageBox(props: Partial<ImageBoxProps>) {
       // Every mesh shares one of these, so they are disposed by name and
       // exactly once. Walking the scene would hand the same geometry to
       // dispose() hundreds of times over.
+      floorOutline.dispose()
+      wallOutline.dispose()
+      outlineMaterial.dispose()
+      shadowTexture.dispose()
+      shadowMaterial.dispose()
       geoFloor.dispose()
       geoWall.dispose()
       geoTubeZ.dispose()

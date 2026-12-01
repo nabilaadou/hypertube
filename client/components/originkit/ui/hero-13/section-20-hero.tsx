@@ -100,7 +100,7 @@ export function Section20Hero() {
     let inFlight = false;
     const flight = gsap.timeline({ paused: true })
       .to(timeline, { progress: unfoldStart, duration: 2, ease: "power1.in" })
-      .to(timeline, { progress: 1, duration: 0.5, ease: "none" });
+      .to(timeline, { progress: 1, duration: 1.05, ease: "none" });
 
     function land(atGrid: boolean) {
       if (!lenis) return;

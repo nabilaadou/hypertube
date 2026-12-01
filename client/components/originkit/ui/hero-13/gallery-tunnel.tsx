@@ -602,6 +602,7 @@ export default function ImageBox(props: Partial<ImageBoxProps>) {
     }
 
     const handoff = createPosterHandoff(allSlabs, imageMats, camera)
+    let previousProgress = 0
     let idleZ = 0
     let scrollPos = 0
     let raf = 0
@@ -624,13 +625,14 @@ export default function ImageBox(props: Partial<ImageBoxProps>) {
       const landing = THREE.MathUtils.clamp((progress - unfoldStart) / (1 - unfoldStart), 0, 1)
       const landingDistance = 12 * (1 - (1 - landing) ** 2)
       camera.position.z = idleZ - BURST_DISTANCE * flight - landingDistance
+      if (progress <= unfoldStart || previousProgress <= unfoldStart) recycle(camera.position.z)
       if (transition) handoff(transition.current)
+      previousProgress = progress
 
       // Uniform along z, so this never seams — it just has to stay in
       // front of the camera.
       rails.position.z = camera.position.z
 
-      if (progress <= unfoldStart) recycle(camera.position.z)
 
       for (let i = fading.length - 1; i >= 0; i--) {
         const m = fading[i]

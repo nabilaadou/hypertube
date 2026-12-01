@@ -101,7 +101,7 @@ export function createPosterHandoff(
       const placement = THREE.MathUtils.clamp((progress - start) / (0.92 - start), 0, 1);
       const t = 1 - (1 - placement) ** 2;
       // Adapt the landing page's curl and ripple to a sheet lifted from its left edge.
-      const bend = Math.sin(Math.PI * placement) * (1 - 0.35 * placement);
+      const bend = Math.sin(Math.PI * placement) * (1 - 0.2 * placement);
       const vertices = panel.paper.attributes.position;
       const { width: paperWidth, height: paperHeight } = panel.paper.parameters;
       for (let vertex = 0; vertex < vertices.count; vertex++) {
@@ -111,7 +111,7 @@ export function createPosterHandoff(
         vertices.setXYZ(vertex,
           (x - 0.5 - 0.14 * bend * x * x) * paperWidth,
           (y + 0.04 * bend * x * wave) * paperHeight,
-          paperWidth * bend * (0.85 * x * x + 0.08 * x * wave));
+          paperWidth * bend * (1.4 * x * x + 0.1 * x * wave));
       }
       vertices.needsUpdate = true;
       const target = targets[index];

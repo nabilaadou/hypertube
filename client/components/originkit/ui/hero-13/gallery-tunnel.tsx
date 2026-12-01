@@ -2,8 +2,9 @@
 // Delivered by Originkit · stack: nextjs · styling: tailwind
 "use client";
 
-import { useEffect, useMemo, useRef, type CSSProperties } from "react"
+import { useEffect, useMemo, useRef, type CSSProperties, type RefObject } from "react"
 import * as THREE from "three"
+import { createPosterHandoff, unfoldStart, type PosterTransition } from "./poster-handoff"
 
 /** Public asset under /sections/hero-13/assets */
 function asset(file: string) {
@@ -99,6 +100,8 @@ interface ImageBoxProps {
   labelFill: string
   labelColor: string
   labelFont: CSSProperties
+  transition?: RefObject<PosterTransition>
+  onUnavailable?: () => void
   style?: CSSProperties
 }
 
@@ -137,6 +140,8 @@ export default function ImageBox(props: Partial<ImageBoxProps>) {
     labelColor = DEFAULTS.labelColor,
     labelFont = DEFAULTS.labelFont,
     style,
+    transition,
+    onUnavailable,
   } = props
 
   const frameRef = useRef<HTMLDivElement | null>(null)
@@ -266,12 +271,16 @@ export default function ImageBox(props: Partial<ImageBoxProps>) {
     const camera = new THREE.PerspectiveCamera(45, 1, 1, 1000)
     camera.position.set(0, 0, 0)
 
-    const renderer = new THREE.WebGLRenderer({
-      canvas,
-      antialias: true,
-      alpha: true,
-      powerPreference: "high-performance",
-    })
+    let renderer: THREE.WebGLRenderer
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" })
+    } catch (error) {
+      if (!onUnavailable) throw error
+      onUnavailable()
+      return
+    }
+    const contextLost = () => onUnavailable?.()
+    canvas.addEventListener("webglcontextlost", contextLost)
     renderer.setClearColor(background, 0)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
 
@@ -494,6 +503,7 @@ export default function ImageBox(props: Partial<ImageBoxProps>) {
       }
     }
 
+    const allSlabs: THREE.Mesh[] = []
     function createSegment(z: number) {
       const group = new THREE.Group()
       group.position.z = z
@@ -524,6 +534,7 @@ export default function ImageBox(props: Partial<ImageBoxProps>) {
         group.add(m)
         return m
       })
+      allSlabs.push(...slabs)
       group.userData.slabs = slabs
 
       populate(group)
@@ -569,32 +580,10 @@ export default function ImageBox(props: Partial<ImageBoxProps>) {
     ro.observe(frame)
     resize()
 
-    // Driven off its own velocity, never off page scroll.
-    let scrollPos = 0
-    let raf = 0
-    let last = 0
-
-    const animate = (now: number) => {
-      if (!alive) return
-      raf = requestAnimationFrame(animate)
-      const dt = last ? Math.min((now - last) / 1000, 1 / 30) : 1 / 60
-      last = now
-
-      const cfg = cfgRef.current
-      // Press to go faster. This is the whole interaction.
-      scrollPos += pressed ? cfg.boost : cfg.speed
-
-      const want = -SCROLL_TO_Z * scrollPos
-      camera.position.z += CAMERA_CHASE * (want - camera.position.z)
-
-      // Uniform along z, so this never seams — it just has to stay in
-      // front of the camera.
-      rails.position.z = camera.position.z
-
+    function recycle(z: number) {
       // Recycle: any segment that falls behind the camera jumps to the far
       // end of the tunnel and is repapered, so the run never ends.
       const span = segCount * segDepth
-      const z = camera.position.z
       for (const seg of segments) {
         if (seg.position.z > z + segDepth) {
           let min = 0
@@ -608,6 +597,36 @@ export default function ImageBox(props: Partial<ImageBoxProps>) {
           populate(seg)
         }
       }
+    }
+
+    const handoff = createPosterHandoff(allSlabs, imageMats, camera)
+    let idleZ = 0
+    let scrollPos = 0
+    let raf = 0
+    let last = 0
+
+    const animate = (now: number) => {
+      if (!alive) return
+      raf = requestAnimationFrame(animate)
+      const dt = last ? Math.min((now - last) / 1000, 1 / 30) : 1 / 60
+      last = now
+
+      const progress = transition?.current.progress ?? 0
+      if (progress >= 1) return
+      if (progress === 0) {
+        const cfg = cfgRef.current
+        scrollPos += (pressed ? cfg.boost : cfg.speed) * dt * 60
+        idleZ += CAMERA_CHASE * (-SCROLL_TO_Z * scrollPos - idleZ)
+      }
+      const flight = Math.min(1, progress / unfoldStart)
+      camera.position.z = idleZ - 3.5 * flight * flight
+      if (transition) handoff(transition.current)
+
+      // Uniform along z, so this never seams — it just has to stay in
+      // front of the camera.
+      rails.position.z = camera.position.z
+
+      if (progress === 0) recycle(camera.position.z)
 
       for (let i = fading.length - 1; i >= 0; i--) {
         const m = fading[i]
@@ -689,10 +708,13 @@ export default function ImageBox(props: Partial<ImageBoxProps>) {
         m.dispose()
       }
       lineMaterial.dispose()
+      canvas.removeEventListener("webglcontextlost", contextLost)
       renderer.dispose()
     }
   }, [
     slides,
+    transition,
+    onUnavailable,
     palette,
     background,
     lineColor,

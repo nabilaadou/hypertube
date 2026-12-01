@@ -38,7 +38,6 @@ export default function LibraryPage() {
     <Noise animated={false} />
     <header className="library-header">
       <a href="/" className="font-display text-3xl leading-none font-black tracking-wide uppercase md:text-4xl">Hypertube</a>
-      <a href="/" className="library-home">Landing page</a>
     </header>
     {status === "signed-in" ? <Hero13 /> : <div className="library-message" role="status">{status === "loading" ? "Opening your library…" : <>Unable to connect. <button type="button" onClick={() => window.location.reload()}>Try again</button></>}</div>}
     <footer className="library-footer">Hypertube</footer>

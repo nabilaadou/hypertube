@@ -8,7 +8,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import GalleryTunnel from "./gallery-tunnel";
 import { shuffleLibrary, type LibraryPoster } from "./library-posters";
-import type { PosterTransition } from "./poster-handoff";
+import { unfoldStart, type PosterTransition } from "./poster-handoff";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 const tunnelColors = ["#201729", "#2b2033", "#18121e"];
@@ -45,7 +45,7 @@ export function Section20Hero() {
   const stage = useRef<HTMLElement>(null);
   const catalog = useRef<HTMLDivElement>(null);
   const transition = useRef<PosterTransition>({ progress: 0, targets: [] });
-  const trigger = useRef<ScrollTrigger | null>(null);
+  const skipFlight = useRef<(() => void) | null>(null);
   const lenis = useLenis();
   const images = useMemo(() => posters.map(poster => poster.src), [posters]);
   const onUnavailable = useCallback(() => setUnavailable(true), []);
@@ -65,7 +65,7 @@ export function Section20Hero() {
   useGSAP(() => {
     const section = stage.current;
     const grid = catalog.current;
-    if (!animated || !section || !grid) return;
+    if (!animated || !section || !grid || !lenis) return;
     const covers = Array.from(grid.querySelectorAll<HTMLElement>(".library-cover"));
     const title = grid.querySelector("h2");
     const captions = grid.querySelectorAll(".library-caption");
@@ -83,18 +83,13 @@ export function Section20Hero() {
     measure();
     grid.inert = true;
     const timeline = gsap.timeline({
-      defaults: { ease: "none" },
-      scrollTrigger: {
-        trigger: section, start: "top top", end: () => `+=${window.innerHeight * 1.4}`,
-        pin: true, scrub: true, invalidateOnRefresh: true, onRefresh: measure,
-      },
+      paused: true, defaults: { ease: "none" },
       onUpdate() {
         const p = this.progress();
         transition.current.progress = p;
-        grid.inert = p < 0.99;
+        grid.inert = p < 1;
       },
     });
-    trigger.current = timeline.scrollTrigger ?? null;
     timeline.to(".library-hero-content", { autoAlpha: 0, y: -24, duration: 0.34 }, 0)
       .fromTo([title, ...captions], { opacity: 0 }, { opacity: 1, duration: 0.20 }, 0.8)
       .fromTo(covers, { opacity: 0 }, {
@@ -102,22 +97,56 @@ export function Section20Hero() {
         stagger: i => i < transition.current.targets.length ? 0.2 : 0,
       }, 0.72)
       .to(".library-tunnel", { autoAlpha: 0, duration: 0.08 }, 0.92);
+    let inFlight = false;
+    const flight = gsap.timeline({ paused: true })
+      .to(timeline, { progress: unfoldStart, duration: 2, ease: "power1.inOut" })
+      .to(timeline, { progress: 1, duration: 1.35, ease: "none" });
+
+    function land(atGrid: boolean) {
+      if (!lenis) return;
+      lenis.scrollTo(atGrid ? pin.end : pin.start, { immediate: true, force: true });
+      lenis.start();
+      inFlight = false;
+    }
+
+    function launch(forward: boolean) {
+      if (inFlight || !lenis || lenis.isStopped) return;
+      inFlight = true;
+      lenis.stop();
+      lenis.scrollTo(forward ? pin.start : pin.end, { immediate: true, force: true });
+      if (forward) flight.play();
+      else flight.reverse();
+    }
+
+    // Reserve a short stretch of native scroll to detect entry from either side.
+    // Once crossed, the clock drives the flight even after input stops.
+    const pin = ScrollTrigger.create({
+      trigger: section, start: "top top", end: "+=80", pin: true, onRefresh: measure,
+    });
+    if (window.scrollY >= pin.end) flight.progress(1);
+    flight.eventCallback("onComplete", () => land(true));
+    flight.eventCallback("onReverseComplete", () => land(false));
+    const unsubscribe = lenis.on("scroll", ({ scroll }) => {
+      if (flight.progress() === 0 && scroll > pin.start) launch(true);
+      else if (flight.progress() === 1 && scroll < pin.end) launch(false);
+    });
+    skipFlight.current = () => {
+      inFlight = true;
+      flight.pause().progress(1, true);
+      transition.current.progress = 1;
+      grid.inert = false;
+      land(true);
+      grid.querySelector("button")?.focus({ preventScroll: true });
+    };
     ScrollTrigger.refresh();
     return () => {
+      unsubscribe();
+      if (inFlight) lenis.start();
       grid.inert = false;
-      trigger.current = null;
+      skipFlight.current = null;
       transition.current = { progress: 0, targets: [] };
     };
-  }, { scope: stage, dependencies: [animated], revertOnUpdate: true });
-
-  function browse() {
-    const end = trigger.current?.end;
-    if (end === undefined) return;
-    if (lenis) lenis.scrollTo(end + 1, { immediate: true });
-    else window.scrollTo(0, end + 1);
-    ScrollTrigger.update();
-    catalog.current?.querySelector("button")?.focus({ preventScroll: true });
-  }
+  }, { scope: stage, dependencies: [animated, lenis], revertOnUpdate: true });
 
   return (
     <section ref={stage} className="library-stage">
@@ -128,7 +157,7 @@ export function Section20Hero() {
         </div>
         <div className="library-hero-content">
           <h1>Your next story awaits.</h1><p>Movies and series, all in one place.</p>
-          <button type="button" onClick={browse}>Browse titles <span aria-hidden="true">↓</span></button>
+          <button type="button" onClick={() => skipFlight.current?.()}>Browse titles <span aria-hidden="true">↓</span></button>
         </div>
       </>}
       <div ref={catalog} className="library-catalog">

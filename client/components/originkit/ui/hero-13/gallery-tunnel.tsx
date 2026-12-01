@@ -73,6 +73,8 @@ const LINE_RADIUS = 0.003
 // How far the camera travels per unit of scroll, and how hard it chases.
 const SCROLL_TO_Z = 0.05
 const CAMERA_CHASE = 0.1
+// Roughly 26 seconds of idle travel compressed into the two-second burst.
+const BURST_DISTANCE = 24
 // Seconds an image takes to fade up once its texture has landed.
 const FADE_IN = 1
 
@@ -619,14 +621,14 @@ export default function ImageBox(props: Partial<ImageBoxProps>) {
         idleZ += CAMERA_CHASE * (-SCROLL_TO_Z * scrollPos - idleZ)
       }
       const flight = Math.min(1, progress / unfoldStart)
-      camera.position.z = idleZ - 3.5 * flight * flight
+      camera.position.z = idleZ - BURST_DISTANCE * flight
       if (transition) handoff(transition.current)
 
       // Uniform along z, so this never seams — it just has to stay in
       // front of the camera.
       rails.position.z = camera.position.z
 
-      if (progress === 0) recycle(camera.position.z)
+      if (progress <= unfoldStart) recycle(camera.position.z)
 
       for (let i = fading.length - 1; i >= 0; i--) {
         const m = fading[i]

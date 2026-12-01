@@ -372,7 +372,15 @@ export default function ImageBox(props: Partial<ImageBoxProps>) {
 
     // One material per image, and one load per image. Each starts invisible
     // and fades up when its texture lands, so a slow image never pops in.
-    const imageMats = slides.map(({ url, y }) => {
+    function fitPoster(mesh: THREE.Mesh, material: THREE.MeshBasicMaterial) {
+      const aspect = material.userData.imageAspect
+      if (!aspect || !(mesh.geometry instanceof THREE.PlaneGeometry)) return
+      const { width, height } = mesh.geometry.parameters
+      const planeAspect = width / height
+      mesh.scale.set(aspect < planeAspect ? aspect / planeAspect : 1, aspect > planeAspect ? planeAspect / aspect : 1, 1)
+    }
+
+    const imageMats = slides.map(({ url }) => {
       const mat = new THREE.MeshBasicMaterial({
         transparent: true,
         opacity: 0,
@@ -392,25 +400,10 @@ export default function ImageBox(props: Partial<ImageBoxProps>) {
           tex.generateMipmaps = false
           tex.colorSpace = THREE.SRGBColorSpace
 
-          // Cover, always: scale the shorter axis to fill the slab and
-          // crop the overflow off the other one. Slabs are square, so
-          // the plane's aspect is 1 and only the image's own aspect
-          // decides which axis gets cut.
-          const iw = tex.image?.width ?? 1
-          const ih = tex.image?.height ?? 1
-          const aspect = iw / ih
-          if (aspect > 1) {
-            // Wider than tall — crop the sides, centred.
-            tex.repeat.set(1 / aspect, 1)
-            tex.offset.set((1 - 1 / aspect) / 2, 0)
-          } else {
-            // Taller than wide — crop top/bottom, anchored by Y.
-            // 0 keeps the top of the image, 100 the bottom.
-            const rY = aspect
-            const anchor = Math.max(0, Math.min(100, y)) / 100
-            tex.repeat.set(1, rY)
-            tex.offset.set(0, (1 - rY) * (1 - anchor))
-          }
+          mat.userData.imageAspect = (tex.image?.width || 1) / (tex.image?.height || 1)
+          scene.traverse((object) => {
+            if (object instanceof THREE.Mesh && object.material === mat) fitPoster(object, mat)
+          })
 
           mat.map = tex
           mat.needsUpdate = true
@@ -520,6 +513,7 @@ export default function ImageBox(props: Partial<ImageBoxProps>) {
           continue
         }
         slab.visible = true
+        slab.scale.set(1, 1, 1)
         if (Math.random() > 0.5) {
           slab.material =
             colorMats[(5 * colorIndex) % colorMats.length]
@@ -527,6 +521,7 @@ export default function ImageBox(props: Partial<ImageBoxProps>) {
         } else {
           slab.material =
             imageMats[imageIndex % imageMats.length]
+          fitPoster(slab, imageMats[imageIndex % imageMats.length])
           imageIndex++
         }
       }

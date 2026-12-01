@@ -1053,3 +1053,4 @@ html::-webkit-scrollbar {
 .library-message { min-height: 100svh; display: grid; place-content: center; }
 .library-message button { text-decoration: underline; cursor: pointer; }
 .library-footer { position: relative; padding: 1.5rem var(--spacing-page); color: var(--color-muted); font-size: .8rem; }
+.library-page > .cinema-noise { z-index: 2; }

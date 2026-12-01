@@ -85,6 +85,9 @@ export function createPosterHandoff(
       position.set((target.x - 0.5) * viewWidth, (0.5 - target.y) * viewHeight, camera.position.z - depth);
       mesh.parent.worldToLocal(position);
       mesh.position.lerpVectors(panel.position, position, t);
+      const drift = Math.sin(Math.PI * placement) * (1 - placement);
+      mesh.position.x += drift * (index % 2 === 0 ? -0.08 : 0.08);
+      mesh.position.y += drift * 0.08;
       mesh.quaternion.slerpQuaternions(panel.rotation, facing, t);
       scale.set(width / mesh.geometry.parameters.width, width / aspect / mesh.geometry.parameters.height, 1);
       mesh.scale.lerpVectors(panel.scale, scale, t);

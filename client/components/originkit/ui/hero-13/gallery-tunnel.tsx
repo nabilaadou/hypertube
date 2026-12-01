@@ -621,7 +621,9 @@ export default function ImageBox(props: Partial<ImageBoxProps>) {
         idleZ += CAMERA_CHASE * (-SCROLL_TO_Z * scrollPos - idleZ)
       }
       const flight = Math.min(1, progress / unfoldStart)
-      camera.position.z = idleZ - BURST_DISTANCE * flight
+      const landing = THREE.MathUtils.clamp((progress - unfoldStart) / (1 - unfoldStart), 0, 1)
+      const landingDistance = 12 * (1 - (1 - landing) ** 2)
+      camera.position.z = idleZ - BURST_DISTANCE * flight - landingDistance
       if (transition) handoff(transition.current)
 
       // Uniform along z, so this never seams — it just has to stay in

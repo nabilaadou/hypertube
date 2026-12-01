@@ -1040,3 +1040,16 @@ html::-webkit-scrollbar {
 .auth-required { margin-bottom: 1rem; }
 .auth-field-hint, .auth-field-error { margin-top: 0.35rem; }
 .auth-field-error { display: block; color: #f1adb5; font-size: 0.8rem; }
+
+.library-page { --quote-background: 1; position: relative; isolation: isolate; min-height: 100svh; background: var(--color-quote); }
+.library-header { position: absolute; z-index: 5; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 2rem var(--spacing-page); }
+.library-home { font-size: .875rem; text-decoration: underline; text-underline-offset: .3em; }
+.library-hero { position: relative; display: grid; min-height: 100svh; place-items: center; overflow: hidden; }
+.library-tunnel, .library-still { position: absolute; inset: 0; }
+.library-still { background-size: cover; background-position: center; }
+.library-hero-content { position: relative; max-width: 50rem; padding: 7rem var(--spacing-page); text-align: center; text-shadow: 0 2px 24px #100d15; }
+.library-hero-content h1 { font: 900 clamp(3.4rem, 9vw, 7rem)/.9 var(--font-barlow), Impact, sans-serif; text-transform: uppercase; }
+.library-hero-content p { margin-top: 1.5rem; font-size: clamp(1rem, 1.5vw, 1.2rem); }
+.library-message { min-height: 100svh; display: grid; place-content: center; }
+.library-message button { text-decoration: underline; cursor: pointer; }
+.library-footer { position: relative; padding: 1.5rem var(--spacing-page); color: var(--color-muted); font-size: .8rem; }

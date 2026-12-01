@@ -85,7 +85,7 @@ export function AccountForm({ mode }: Props) {
       return;
     }
     setBusy(true); setError("");
-    try { await submitCredentials(mode, data); window.location.assign("/"); }
+    try { await submitCredentials(mode, data); window.location.assign("/library"); }
     catch (problem) { setError(problem instanceof Error ? problem.message : "Something went wrong. Please try again."); }
     finally { setBusy(false); }
   };

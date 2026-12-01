@@ -7,6 +7,7 @@ import { Noise } from "./noise";
 
 const links = [
   { label: "Home", href: "/" },
+  { label: "Library", href: "/library" },
   { label: "Login", href: "/login" },
   { label: "Register", href: "/register" },
   { label: "Meet the team", href: "/team" },

@@ -41,6 +41,9 @@ export default function OAuthCallbackPage() {
     if (!code.current) { setMessage("The sign-in link is missing or expired. Please try again."); setStage("error"); return; }
     request("complete", code.current).then((result) => setStage(outcome(result))).catch((error: unknown) => { setMessage(error instanceof Error ? error.message : "Sign-in could not be completed."); setStage("error"); });
   }, []);
+  useEffect(() => {
+    if (stage === "complete") window.location.replace("/library");
+  }, [stage]);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
@@ -57,7 +60,7 @@ export default function OAuthCallbackPage() {
       <div className="placeholder-content auth-callback">
         <h1>{stage === "profile_required" ? "Complete your profile" : stage === "link_required" ? "Link your account" : stage === "complete" ? "You're signed in" : stage === "error" ? "Sign-in unavailable" : "Signing you in"}</h1>
         {stage === "loading" && <p role="status">Please wait…</p>}
-        {stage === "complete" && <p><a href="/">Return to the home page</a></p>}
+        {stage === "complete" && <p role="status">Opening your library…</p>}
         {stage === "error" && <p><a href="/login">Return to login</a></p>}
         {(stage === "profile_required" || stage === "link_required") && <form className="auth-form" onSubmit={submit}>
           {stage === "profile_required" && <><p>Choose your account details to continue.</p><div className="auth-name-row"><label>First name<input name="firstName" autoComplete="given-name" required maxLength={128} /></label><label>Last name<input name="lastName" autoComplete="family-name" required maxLength={128} /></label></div><label>Email<input name="email" type="email" autoComplete="email" required maxLength={254} /></label></>}

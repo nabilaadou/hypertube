@@ -240,6 +240,9 @@ export default function ImageBox(props: Partial<ImageBoxProps>) {
     // stretches or shortens the tunnel itself.
     const segCount = Math.max(6, Math.round(TUNNEL_LENGTH / segDepth))
 
+    const perimeterCells = 2 * cols + 2 * rows
+    const countMatched = Math.min(0.5, (2 * rows * cellDepth) / perimeterCells)
+    const fillChance = cellMode === "square" ? (countMatched + 0.5) / 2 : 0.5
     const fogFar = fogFarFor(segCount, segDepth)
 
     const scene = new THREE.Scene()
@@ -396,6 +399,7 @@ export default function ImageBox(props: Partial<ImageBoxProps>) {
 
     // Counters, not random picks: stepping through the lists by a stride
     // keeps neighbouring slabs off the same image or colour.
+    let populateIndex = 0
     let imageIndex = 0
 
     /** A tube on a shared geometry — position and rotation do the rest. */
@@ -457,8 +461,15 @@ export default function ImageBox(props: Partial<ImageBoxProps>) {
     }
 
     function populate(group: THREE.Group) {
+      const baseRow = populateIndex
+      populateIndex += depthCells
       const slabs = group.userData.slabs as THREE.Mesh[]
-      for (const slab of slabs) {
+      for (let i = 0; i < slabs.length; i++) {
+        const slab = slabs[i]
+        if ((baseRow + SLOTS[i].d) % 2 !== 0 || Math.random() > fillChance) {
+          slab.visible = false
+          continue
+        }
         const material = imageMats[imageIndex % imageMats.length]
         slab.visible = true
         slab.scale.set(1, 1, 1)

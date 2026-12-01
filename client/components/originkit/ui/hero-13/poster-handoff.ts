@@ -25,7 +25,7 @@ export function createPosterHandoff(
     scale: THREE.Vector3;
     index: number;
   }[] = [];
-  const surrounding: { mesh: THREE.Mesh; scale: THREE.Vector3 }[] = [];
+  const surrounding: { mesh: THREE.Mesh; material: THREE.Material; faded: THREE.MeshBasicMaterial }[] = [];
   let previousTargets: PosterTransition["targets"] | null = null;
 
   function restore() {
@@ -34,7 +34,10 @@ export function createPosterHandoff(
       panel.mesh.quaternion.copy(panel.rotation);
       panel.mesh.scale.copy(panel.scale);
     }
-    for (const slab of surrounding) slab.mesh.scale.copy(slab.scale);
+    for (const slab of surrounding) {
+      slab.mesh.material = slab.material;
+      slab.faded.dispose();
+    }
     surrounding.length = 0;
     panels.length = 0;
     previousTargets = null;
@@ -66,28 +69,34 @@ export function createPosterHandoff(
       });
       const moving = new Set(panels.map(panel => panel.mesh));
       for (const mesh of slabs) {
-        if (mesh.visible && !moving.has(mesh)) surrounding.push({ mesh, scale: mesh.scale.clone() });
+        if (mesh.visible && !moving.has(mesh) && mesh.material instanceof THREE.MeshBasicMaterial) {
+          const material = mesh.material;
+          const faded = material.clone();
+          mesh.material = faded;
+          surrounding.push({ mesh, material, faded });
+        }
       }
     }
-    const remaining = 1 - THREE.MathUtils.smoothstep(progress, 0.48, 0.8);
-    for (const slab of surrounding) slab.mesh.scale.copy(slab.scale).multiplyScalar(remaining);
-    const placement = THREE.MathUtils.inverseLerp(unfoldStart, 0.92, Math.min(progress, 0.92));
-    const t = 1 - (1 - placement) ** 2;
+    const remaining = 1 - THREE.MathUtils.smoothstep(progress, unfoldStart, 0.8);
+    for (const slab of surrounding) slab.faded.opacity = remaining;
     const depth = 1.6;
     const viewHeight = 2 * depth * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const viewWidth = viewHeight * camera.aspect;
     for (const panel of panels) {
       const { mesh, index } = panel;
       if (!(mesh.geometry instanceof THREE.PlaneGeometry) || !mesh.parent) continue;
+      const start = unfoldStart + 0.12 * index / Math.max(1, targets.length - 1);
+      const placement = THREE.MathUtils.clamp((progress - start) / (0.92 - start), 0, 1);
+      const t = 1 - (1 - placement) ** 2;
       const target = targets[index];
       const aspect = materials[index].userData.imageAspect || 2 / 3;
       const width = Math.min(target.width * viewWidth, target.height * viewHeight * aspect);
       position.set((target.x - 0.5) * viewWidth, (0.5 - target.y) * viewHeight, camera.position.z - depth);
       mesh.parent.worldToLocal(position);
       mesh.position.lerpVectors(panel.position, position, t);
-      const drift = Math.sin(Math.PI * placement) * (1 - placement);
-      mesh.position.x += drift * (index % 2 === 0 ? -0.08 : 0.08);
-      mesh.position.y += drift * 0.08;
+      const arc = Math.sin(Math.PI * placement);
+      mesh.position.x += arc * (index % 2 === 0 ? -0.14 : 0.14);
+      mesh.position.y += arc * 0.18;
       mesh.quaternion.slerpQuaternions(panel.rotation, facing, t);
       scale.set(width / mesh.geometry.parameters.width, width / aspect / mesh.geometry.parameters.height, 1);
       mesh.scale.lerpVectors(panel.scale, scale, t);

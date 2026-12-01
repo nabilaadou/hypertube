@@ -696,6 +696,7 @@ export default function ImageBox(props: Partial<ImageBoxProps>) {
       // Every mesh shares one of these, so they are disposed by name and
       // exactly once. Walking the scene would hand the same geometry to
       // dispose() hundreds of times over.
+      handoff({ progress: 0, targets: [] })
       floorOutline.dispose()
       wallOutline.dispose()
       outlineMaterial.dispose()

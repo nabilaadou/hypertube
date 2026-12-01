@@ -71,7 +71,8 @@ export function createPosterHandoff(
     }
     const remaining = 1 - THREE.MathUtils.smoothstep(progress, 0.48, 0.8);
     for (const slab of surrounding) slab.mesh.scale.copy(slab.scale).multiplyScalar(remaining);
-    const t = THREE.MathUtils.smoothstep(progress, unfoldStart, 0.92);
+    const placement = THREE.MathUtils.inverseLerp(unfoldStart, 0.92, Math.min(progress, 0.92));
+    const t = 1 - (1 - placement) ** 2;
     const depth = 1.6;
     const viewHeight = 2 * depth * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const viewWidth = viewHeight * camera.aspect;

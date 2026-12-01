@@ -99,8 +99,8 @@ export function Section20Hero() {
       .to(".library-tunnel", { autoAlpha: 0, duration: 0.08 }, 0.92);
     let inFlight = false;
     const flight = gsap.timeline({ paused: true })
-      .to(timeline, { progress: unfoldStart, duration: 2, ease: "power1.inOut" })
-      .to(timeline, { progress: 1, duration: 1.35, ease: "none" });
+      .to(timeline, { progress: unfoldStart, duration: 2, ease: "power1.in" })
+      .to(timeline, { progress: 1, duration: 0.5, ease: "none" });
 
     function land(atGrid: boolean) {
       if (!lenis) return;

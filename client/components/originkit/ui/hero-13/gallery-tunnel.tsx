@@ -73,8 +73,8 @@ const LINE_RADIUS = 0.003
 // How far the camera travels per unit of scroll, and how hard it chases.
 const SCROLL_TO_Z = 0.05
 const CAMERA_CHASE = 0.1
-// Roughly 26 seconds of idle travel compressed into the two-second burst.
-const BURST_DISTANCE = 24
+// Distance in world units travelled before the posters start unfolding.
+const BURST_DISTANCE = 48
 // Seconds an image takes to fade up once its texture has landed.
 const FADE_IN = 1
 

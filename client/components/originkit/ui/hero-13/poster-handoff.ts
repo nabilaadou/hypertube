@@ -26,6 +26,8 @@ export function createPosterHandoff(
     index: number;
     geometry: THREE.BufferGeometry;
     paper: THREE.PlaneGeometry;
+    material: THREE.Material | THREE.Material[];
+    cameraZ: number;
   }[] = [];
   const surrounding: { mesh: THREE.Mesh; material: THREE.Material; faded: THREE.MeshBasicMaterial }[] = [];
   let previousTargets: PosterTransition["targets"] | null = null;
@@ -36,11 +38,13 @@ export function createPosterHandoff(
       panel.mesh.quaternion.copy(panel.rotation);
       panel.mesh.scale.copy(panel.scale);
       panel.mesh.geometry = panel.geometry;
+      panel.mesh.material = panel.material;
       panel.mesh.children.forEach(child => { child.visible = true; });
       panel.paper.dispose();
     }
     for (const slab of surrounding) {
       slab.mesh.material = slab.material;
+      slab.mesh.children.forEach(child => { child.visible = true; });
       slab.faded.dispose();
     }
     surrounding.length = 0;
@@ -54,20 +58,24 @@ export function createPosterHandoff(
     if (!previousTargets) {
       previousTargets = targets;
       camera.updateMatrixWorld();
+      const selected = new Set<THREE.Mesh>();
       targets.forEach((target, index) => {
         let closest: THREE.Mesh | undefined;
         let best = Infinity;
         for (const slab of slabs) {
-          if (!slab.visible || slab.material !== materials[index]) continue;
+          if (!slab.visible || selected.has(slab)) continue;
           slab.getWorldPosition(position);
           const depth = camera.position.z - position.z;
           if (depth < camera.near + 0.25) continue;
           position.project(camera);
           const outside = Math.max(0, Math.abs(position.x) - 0.9, Math.abs(position.y) - 0.9);
-          const score = 10 * outside + depth * 0.15 + Math.abs(position.x - (2 * target.x - 1));
+          const score = 10 * outside + depth * 0.15 + Math.abs(position.x - (2 * target.x - 1)) + (slab.material === materials[index] ? 0 : 20);
           if (score < best) { closest = slab; best = score; }
         }
         if (closest && closest.geometry instanceof THREE.PlaneGeometry) {
+          selected.add(closest);
+          const material = closest.material;
+          closest.material = materials[index];
           const geometry = closest.geometry;
           const { width, height } = geometry.parameters;
           const paper = new THREE.PlaneGeometry(width, height, 24, 32);
@@ -75,7 +83,7 @@ export function createPosterHandoff(
           closest.children.forEach(child => { child.visible = false; });
           panels.push({
             mesh: closest, position: closest.position.clone(), rotation: closest.quaternion.clone(),
-            scale: closest.scale.clone(), index, geometry, paper,
+            scale: closest.scale.clone(), index, geometry, paper, material, cameraZ: camera.position.z,
           });
         }
       });
@@ -85,6 +93,7 @@ export function createPosterHandoff(
           const material = mesh.material;
           const faded = material.clone();
           mesh.material = faded;
+          mesh.children.forEach(child => { child.visible = false; });
           surrounding.push({ mesh, material, faded });
         }
       }
@@ -119,7 +128,9 @@ export function createPosterHandoff(
       const width = Math.min(target.width * viewWidth, target.height * viewHeight * aspect);
       position.set((target.x - 0.5) * viewWidth, (0.5 - target.y) * viewHeight, camera.position.z - depth);
       mesh.parent.worldToLocal(position);
-      mesh.position.lerpVectors(panel.position, position, t);
+      mesh.position.copy(panel.position);
+      mesh.position.z += camera.position.z - panel.cameraZ;
+      mesh.position.lerp(position, t);
       const arc = Math.sin(Math.PI * placement);
       mesh.position.x += arc * (index % 2 === 0 ? -0.14 : 0.14);
       mesh.position.y += arc * 0.18;

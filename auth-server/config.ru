@@ -45,6 +45,9 @@ OmniAuth.configure do |config|
     AuthServer.clear_reauth_session(request_env["rack.session"]) if request_env["PATH_INFO"].end_with?("/callback")
     error_type = request_env["omniauth.error.type"]
     reason = error_type == :access_denied ? "cancelled" : "sign_in_failed"
+    if request_env["rack.session"]&.delete("hypertube.web_login")
+      next [303, { "location" => "#{frontend_origin.origin}/login?oauth_error=#{reason}", "cache-control" => "no-store", "referrer-policy" => "no-referrer" }, []]
+    end
     [400, { "content-type" => "application/json", "cache-control" => "no-store",
             "referrer-policy" => "no-referrer" }, [JSON.generate(error: reason)]]
   end

@@ -1066,7 +1066,5 @@ html::-webkit-scrollbar {
 .library-preview img { display: block; width: 100%; height: min(63svh, 31rem); object-fit: contain; }
 .library-preview div { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: .75rem; }
 .library-preview h2 { font: 700 1.65rem/1 var(--font-barlow), Impact, sans-serif; }
-.library-message { min-height: 100svh; display: grid; place-content: center; }
-.library-message button { text-decoration: underline; cursor: pointer; }
 .library-footer { position: relative; padding: 1.5rem var(--spacing-page); color: var(--color-muted); font-size: .8rem; }
 .library-page > .cinema-noise { z-index: 0; }

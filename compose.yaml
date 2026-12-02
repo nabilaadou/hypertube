@@ -78,6 +78,8 @@ services:
       - "127.0.0.1:${HYPERTUBE_CLIENT_PORT}:3000"
     environment:
       BACKEND_URL: ${BACKEND_URL}
+      AUTH_INTERNAL_URL: http://auth-server:4567
+      NEXT_PUBLIC_AUTH_URL: ${AUTH_BASE_URL}
     depends_on:
       server:
         condition: service_healthy

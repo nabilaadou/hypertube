@@ -11,8 +11,10 @@ import { movies, cinemaMedia, type Movie } from "../data/movies";
 import type { createCinemaPaperSurface, PaperPose } from "./cinema-paper-surface";
 import { compactLandingQuery, projectVideo, type ScreenCorners } from "./cinema-projection";
 import { HypertubeStatement } from "./hypertube-statement";
+import { createImageParticleSurface } from "./image-particle-surface";
 import { Noise } from "./noise";
 import { createQuoteParticleSurface } from "./quote-particle-surface";
+import { SiteMenu } from "./site-menu";
 import { TrailerDialog } from "./trailer-dialog";
 import { useCinemaReveal } from "./use-cinema-reveal";
 
@@ -24,10 +26,13 @@ type LandingTiming = {
   perFilm: number;
   quoteReveal: number;
   quoteHold: number;
+  quoteExit: number;
+  cardReveal: number;
+  cardHold: number;
 };
 
-const desktopTiming: LandingTiming = { handoff: 1.8, perFilm: 0.66, quoteReveal: 2.35, quoteHold: 0.6 };
-const compactTiming: LandingTiming = { handoff: 1.42, perFilm: 0.52, quoteReveal: 1.65, quoteHold: 0.5 };
+const desktopTiming: LandingTiming = { handoff: 1.8, perFilm: 0.66, quoteReveal: 2.35, quoteHold: 0.6, quoteExit: 1.5, cardReveal: 1, cardHold: 0.35 };
+const compactTiming: LandingTiming = { handoff: 1.42, perFilm: 0.52, quoteReveal: 1.65, quoteHold: 0.5, quoteExit: 1.1, cardReveal: 0.8, cardHold: 0.3 };
 const desktopLayout = { compact: false, timing: desktopTiming };
 const compactLayout = { compact: true, timing: compactTiming };
 const lastFilm = movies.length - 1;
@@ -37,7 +42,7 @@ function filmPosition(timing: LandingTiming, index: number) {
 }
 
 function runwayHeight(timing: LandingTiming) {
-  return `${(1 + filmPosition(timing, lastFilm) + timing.quoteReveal + timing.quoteHold) * 100}svh`;
+  return `${(1 + filmPosition(timing, lastFilm) + timing.quoteReveal + timing.quoteHold + timing.quoteExit + timing.cardReveal + timing.cardHold) * 100}svh`;
 }
 
 const runwayStyle: CSSProperties & Record<"--desktop-runway-height" | "--compact-runway-height", string> = {
@@ -79,6 +84,8 @@ export function MovieEdit() {
   const paperCanvas = useRef<HTMLCanvasElement>(null);
   const quoteCanvas = useRef<HTMLCanvasElement>(null);
   const quoteTitle = useRef<HTMLHeadingElement>(null);
+  const imageParticlesCanvas = useRef<HTMLCanvasElement>(null);
+  const imageCard = useRef<HTMLElement>(null);
   const paperSurface = useRef<ReturnType<typeof createCinemaPaperSurface>>(null);
   const paperPose = useRef<PaperPose>({ curl: 0, twist: 0, ripple: 0, turn: 0 });
   const corners = useRef<ScreenCorners | null>(null);
@@ -160,6 +167,9 @@ export function MovieEdit() {
       const quoteParticles = !reduced && CSS.supports("background-clip", "text") && quoteCanvas.current && quoteTitle.current
         ? createQuoteParticleSurface(quoteCanvas.current, quoteTitle.current)
         : null;
+      const imageParticles = !reduced && imageParticlesCanvas.current && imageCard.current
+        ? createImageParticleSurface(imageParticlesCanvas.current, imageCard.current, featured.poster)
+        : null;
       gsap.to(section, {
         "--track-index": lastFilm,
         ease: "none",
@@ -222,6 +232,42 @@ export function MovieEdit() {
           .to(section, { "--quote-credit-y": "0cqh", "--quote-credit-opacity": 0.85, duration: 0.28, ease: "sine.out" }, 0.72);
       }
 
+      const quoteExit = gsap.timeline({
+        onUpdate() { quoteParticles?.drawExit(this.progress()); },
+        scrollTrigger: {
+          trigger: scrollArea,
+          start: () => `top+=${section.clientHeight * (timelineEnd + timing.quoteReveal + timing.quoteHold)} top`,
+          end: () => `+=${section.clientHeight * timing.quoteExit}`,
+          scrub,
+        },
+      });
+      if (reduced) {
+        quoteExit.set(section, { "--quote-exit-opacity": 0, "--quote-marks-opacity": 0 }, 0.5);
+      } else {
+        quoteExit
+          .to(section, { "--quote-exit-fill": "115%", duration: 0.55, ease: "none" }, 0)
+          .to(section, { "--quote-marks-opacity": 0, duration: 0.3, ease: "none" }, 0)
+          .to(section, { "--quote-exit-opacity": 0, duration: 0.35, ease: "none" }, 0.65);
+      }
+
+      const cardReveal = gsap.timeline({
+        onUpdate() { imageParticles?.draw(this.progress()); },
+        scrollTrigger: {
+          trigger: scrollArea,
+          start: () => `top+=${section.clientHeight * (timelineEnd + timing.quoteReveal + timing.quoteHold + timing.quoteExit)} top`,
+          end: () => `+=${section.clientHeight * timing.cardReveal}`,
+          scrub,
+        },
+      });
+      if (reduced) {
+        cardReveal.set(section, { "--landing-card-visible": 1, "--landing-image-fill": "100%", "--landing-dots-opacity": 0, "--landing-dots-scale": 1 }, 0.5);
+      } else {
+        cardReveal
+          .to(section, { "--landing-card-visible": 1, "--landing-dots-scale": 1, duration: 0.55, ease: "sine.out" }, 0)
+          .to(section, { "--landing-image-fill": "100%", duration: 0.45, ease: "none" }, 0.55)
+          .to(section, { "--landing-dots-opacity": 0, duration: 0.12, ease: "none" }, 0.88);
+      }
+
       const animation = gsap.timeline({
         scrollTrigger: {
           trigger: scrollArea,
@@ -272,6 +318,7 @@ export function MovieEdit() {
           .set(section, { "--poster-paper": 0 }, 0.99);
         return () => {
           quoteParticles?.dispose();
+          imageParticles?.dispose();
           section.style.removeProperty("--poster-turn");
           section.style.removeProperty("--poster-face");
           setWallArtworkVisible(true);
@@ -459,27 +506,12 @@ export function MovieEdit() {
           )}
         </div>
 
-        <header className={`cinema-header absolute inset-x-0 top-0 z-10 ${phase === "cinema" ? "grid" : "sr-only"} grid-cols-[1fr_auto_1fr] items-center px-page py-6 md:py-8`} inert={phase !== "cinema"}>
+        <header className="cinema-header absolute inset-x-0 top-0 z-10 grid grid-cols-[1fr_auto_1fr] items-center px-page py-6 md:py-8">
           <svg aria-hidden="true" viewBox="0 0 40 40" fill="none" className="size-8">
             <path d="M6 6v28m28-28v28M6 12l14 9 14-9M6 22l14 9 14-9" stroke="currentColor" strokeWidth="3.5" strokeLinecap="square" />
           </svg>
           <h1 id="opening-title" className="cinema-stage-brand font-display text-3xl leading-none font-black tracking-wide uppercase md:text-4xl">Hypertube</h1>
-          <details className="relative justify-self-end" onKeyDown={(event) => {
-            if (event.key === "Escape" && event.currentTarget.open) {
-              event.currentTarget.open = false;
-              event.currentTarget.querySelector("summary")?.focus();
-            }
-          }}>
-            <summary aria-label="Navigation" className={`${control} list-none [&::-webkit-details-marker]:hidden`}>
-              <span aria-hidden="true" className="grid gap-[3px]">
-                <span className="h-px w-3.5 -skew-x-30 bg-current" />
-                <span className="ml-[3px] h-px w-3.5 -skew-x-30 bg-current" />
-              </span>
-            </summary>
-            <nav aria-label="Landing page" className="absolute top-full right-0 mt-3 min-w-44 rounded-card bg-ink p-2 shadow-lg">
-              <a className="block rounded px-4 py-3 hover:bg-quote" href="#opening">Opening edit</a>
-            </nav>
-          </details>
+          <SiteMenu />
         </header>
 
         <section aria-labelledby="timeline-title" className="cinema-timeline absolute inset-0">
@@ -505,6 +537,13 @@ export function MovieEdit() {
             ))}
           </nav>
           <HypertubeStatement canvasRef={quoteCanvas} titleRef={quoteTitle} />
+          <div className="landing-next">
+            <canvas ref={imageParticlesCanvas} className="landing-image-particles" inert />
+            <figure ref={imageCard} className="landing-next-card">
+              <Image className="landing-card-image" src={featured.poster} alt={`${featured.title} poster`} width={240} height={360} unoptimized />
+              <Image className="landing-card-dots" src={featured.poster} alt="" aria-hidden="true" width={240} height={360} unoptimized />
+            </figure>
+          </div>
         </section>
 
         {phase === "cinema" && wallPoster && playback !== "unavailable" && (

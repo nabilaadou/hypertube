@@ -21,6 +21,7 @@
         "name": "next"
       }
     ],
+    "paths": { "@/*": ["./*"] },
     "allowJs": false
   },
   "include": [

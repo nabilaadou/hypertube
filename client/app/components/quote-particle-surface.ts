@@ -46,8 +46,46 @@ export function createQuoteParticleSurface(canvas: HTMLCanvasElement, title: HTM
   let currentFill = -25;
   let hasFrame = false;
   let disposed = false;
+  let exitProgress: number | null = null;
+
+  const drawExit = (progress: number) => {
+    exitProgress = progress;
+    if (!layout) return;
+    const { particles, titleWidth, titleHeight, centerX, centerY, width, height, pixelRatio, ink } = layout;
+    context.clearRect(0, 0, width, height);
+    hasFrame = false;
+    if (progress <= 0 || progress >= 1) return;
+
+    const edge = titleWidth * (-0.15 + clamp(progress / 0.55) * 1.3);
+    const scatter = smooth((progress - 0.55) / 0.45);
+    const path = new Path2D();
+    for (const particle of particles) {
+      if (particle.x > edge) continue;
+      const x = centerX + particle.x - titleWidth / 2 + particle.scatterX * width * 0.08 * scatter;
+      const y = centerY + particle.y - titleHeight / 2 + particle.scatterY * height * 0.08 * scatter;
+      const radius = dotRadius * (1 - scatter * 0.6);
+      path.moveTo(x + radius, y);
+      path.arc(x, y, radius, 0, Math.PI * 2);
+    }
+    context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    context.fillStyle = ink;
+    context.globalAlpha = 1 - scatter;
+    context.fill(path);
+    if (progress < 0.55 && edge >= 0 && edge <= titleWidth) {
+      context.globalAlpha = 0.65;
+      context.strokeStyle = ink;
+      context.lineWidth = 1;
+      context.beginPath();
+      context.moveTo(centerX + edge - titleWidth / 2, centerY - titleHeight / 2);
+      context.lineTo(centerX + edge - titleWidth / 2, centerY + titleHeight / 2);
+      context.stroke();
+    }
+    context.globalAlpha = 1;
+    hasFrame = true;
+  };
 
   const draw = (progress: number, scale: number, fill: number) => {
+    exitProgress = null;
     currentProgress = progress;
     currentScale = scale;
     currentFill = fill;
@@ -167,7 +205,8 @@ export function createQuoteParticleSurface(canvas: HTMLCanvasElement, title: HTM
       ink: style.getPropertyValue("--quote-ink").trim() || "#b6ae9f",
     };
     canvas.dataset.ready = "true";
-    draw(currentProgress, currentScale, currentFill);
+    if (exitProgress !== null) drawExit(exitProgress);
+    else draw(currentProgress, currentScale, currentFill);
   };
 
   const observer = new ResizeObserver(refresh);
@@ -178,6 +217,7 @@ export function createQuoteParticleSurface(canvas: HTMLCanvasElement, title: HTM
 
   return {
     draw,
+    drawExit,
     dispose() {
       disposed = true;
       observer.disconnect();

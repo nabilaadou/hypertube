@@ -8,34 +8,11 @@ import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import GalleryTunnel from "./gallery-tunnel";
 import { shuffleLibrary, type LibraryPoster } from "./library-posters";
+import { TitleDetailsDialog } from "./title-details-dialog";
 import { unfoldStart, type PosterTransition } from "./poster-handoff";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 const tunnelColors = ["#201729", "#2b2033", "#18121e"];
-
-function PosterPreview({ poster, dismiss }: { poster: LibraryPoster; dismiss: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const lenis = useLenis();
-  useEffect(() => {
-    const element = dialog.current;
-    element?.showModal();
-    lenis?.stop();
-    return () => {
-      element?.close();
-      lenis?.start();
-    };
-  }, [lenis]);
-  return (
-    <dialog ref={dialog} className="library-preview" aria-labelledby="preview-title" onClose={e => {
-      if (!e.currentTarget.open) dismiss();
-    }} data-lenis-prevent>
-      <Image unoptimized src={poster.src} alt="" width={480} height={720} />
-      <div><h2 id="preview-title">{poster.title}</h2>
-        <button type="button" onClick={() => dialog.current?.close()}>Close</button>
-      </div>
-    </dialog>
-  );
-}
 
 export function Section20Hero() {
   const [posters, setPosters] = useState<LibraryPoster[]>([]);
@@ -171,7 +148,7 @@ export function Section20Hero() {
           ))}
         </div>
       </div>
-      {selected && <PosterPreview poster={selected} dismiss={() => setSelected(null)} />}
+      {selected && <TitleDetailsDialog poster={selected} library={posters} onSelect={setSelected} dismiss={() => setSelected(null)} />}
     </section>
   );
 }

@@ -1,5 +1,6 @@
 package com.hypertube.health.controller;
 
+import com.hypertube.health.HealthController;
 import com.hypertube.auth.security.SecurityConfiguration;
 import com.hypertube.auth.security.AuthCookies;
 import com.hypertube.auth.service.TokenService;

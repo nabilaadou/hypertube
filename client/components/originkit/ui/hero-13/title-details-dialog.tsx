@@ -78,6 +78,7 @@ export function TitleDetailsDialog({ poster, library, onSelect, dismiss }: {
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
+  const startedOnBackdrop = useRef(false);
   const lenis = useLenis();
 
   useEffect(() => {
@@ -97,8 +98,25 @@ export function TitleDetailsDialog({ poster, library, onSelect, dismiss }: {
     closeButton.current?.focus({ preventScroll: true });
   }
 
+  function isOutside(element: HTMLDialogElement, x: number, y: number) {
+    const bounds = element.getBoundingClientRect();
+    return x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom;
+  }
+
   return (
-    <dialog ref={dialog} className="title-detail" aria-labelledby="title-detail-heading" onClose={event => {
+    <dialog ref={dialog} className="title-detail" aria-labelledby="title-detail-heading"
+      onPointerDown={event => {
+        startedOnBackdrop.current = event.target === event.currentTarget &&
+          isOutside(event.currentTarget, event.clientX, event.clientY);
+      }}
+      onPointerUp={event => {
+        if (startedOnBackdrop.current && event.target === event.currentTarget &&
+            isOutside(event.currentTarget, event.clientX, event.clientY)) {
+          event.currentTarget.close();
+        }
+        startedOnBackdrop.current = false;
+      }}
+      onClose={event => {
       if (!event.currentTarget.open) dismiss();
     }} data-lenis-prevent>
       <button ref={closeButton} type="button" className="title-detail-close" aria-label="Close details" onClick={() => dialog.current?.close()}>

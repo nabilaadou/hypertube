@@ -7,7 +7,8 @@ import { useLenis } from "lenis/react";
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import GalleryTunnel from "./gallery-tunnel";
-import { shuffleLibrary, type LibraryPoster } from "./library-posters";
+import type { LibraryPoster } from "./library-posters";
+import { catalogFetch, type CatalogPage, type CatalogType } from "./catalog-api";
 import { TitleDetailsDialog } from "./title-details-dialog";
 import { unfoldStart, type PosterTransition } from "./poster-handoff";
 
@@ -16,6 +17,17 @@ const tunnelColors = ["#201729", "#2b2033", "#18121e"];
 
 export function Section20Hero() {
   const [posters, setPosters] = useState<LibraryPoster[]>([]);
+  const [type, setType] = useState<CatalogType>("movie");
+  const [query, setQuery] = useState("");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [loadedKey, setLoadedKey] = useState("");
+  const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const [tunnelImages, setTunnelImages] = useState<string[]>([]);
+  const sentinel = useRef<HTMLDivElement>(null);
   const [motion, setMotion] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [selected, setSelected] = useState<LibraryPoster | null>(null);
@@ -24,20 +36,58 @@ export function Section20Hero() {
   const transition = useRef<PosterTransition>({ progress: 0, targets: [] });
   const skipFlight = useRef<(() => void) | null>(null);
   const lenis = useLenis();
-  const images = useMemo(() => posters.map(poster => poster.src), [posters]);
+  const images = useMemo(() => tunnelImages, [tunnelImages]);
   const onUnavailable = useCallback(() => setUnavailable(true), []);
-  const animated = motion && !unavailable && posters.length > 0;
+  const animated = motion && !unavailable && tunnelImages.length > 0;
 
   const CatalogHeading = animated ? "h2" : "h1";
 
   useEffect(() => {
-    setPosters(shuffleLibrary());
     const media = window.matchMedia("(prefers-reduced-motion: no-preference)");
     const update = () => setMotion(media.matches);
     update();
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, []);
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => { setPage(1); setSearch(query.trim()); }, 350);
+    return () => window.clearTimeout(timeout);
+  }, [query]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError(false);
+    const params = new URLSearchParams({ q: search, page: String(page), retry: String(retry) });
+    catalogFetch<CatalogPage>(`/api/catalog/${type}?${params}`, controller.signal).then(result => {
+      if (controller.signal.aborted) return;
+      setPosters(previous => page === 1 ? result.results : [
+        ...previous,
+        ...result.results.filter(item => !previous.some(existing => existing.id === item.id && existing.type === item.type)),
+      ]);
+      setTotalPages(result.totalPages);
+      setLoadedKey(`${type}:${search}`);
+      if (page === 1) setTunnelImages(previous => previous.length ? previous : result.results.flatMap(item => item.posterUrl ? [item.posterUrl] : []));
+      setLoading(false);
+    }).catch(() => {
+      if (!controller.signal.aborted) { setError(true); setLoading(false); }
+    });
+    return () => controller.abort();
+  }, [type, search, page, retry]);
+
+  useEffect(() => {
+    const element = sentinel.current;
+    if (!element || loading || error || posters.length === 0 || loadedKey !== `${type}:${search}` || query.trim() !== search || page >= totalPages) return;
+    const observer = new IntersectionObserver(entries => {
+      if (entries[0].isIntersecting) {
+        observer.disconnect();
+        setPage(current => current + 1);
+      }
+    }, { rootMargin: "400px" });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [loading, error, page, totalPages, posters.length, loadedKey, type, search, query]);
 
   useGSAP(() => {
     const section = stage.current;
@@ -46,6 +96,7 @@ export function Section20Hero() {
     const covers = Array.from(grid.querySelectorAll<HTMLElement>(".library-cover"));
     const title = grid.querySelector("h2");
     const captions = grid.querySelectorAll(".library-caption");
+    const controls = grid.querySelector(".library-controls");
     function measure() {
       if (!section) return;
       const origin = section.getBoundingClientRect();
@@ -68,7 +119,7 @@ export function Section20Hero() {
       },
     });
     timeline.to(".library-hero-content", { autoAlpha: 0, y: -24, duration: 0.34 }, 0)
-      .fromTo([title, ...captions], { opacity: 0 }, { opacity: 1, duration: 0.20 }, 0.8)
+      .fromTo([title, controls, ...captions], { opacity: 0 }, { opacity: 1, duration: 0.20 }, 0.8)
       .fromTo(covers, { opacity: 0 }, {
         opacity: 1, duration: 0.08,
         stagger: i => i < transition.current.targets.length ? 0.2 : 0,
@@ -139,16 +190,26 @@ export function Section20Hero() {
       </>}
       <div ref={catalog} className="library-catalog">
         <CatalogHeading>Movies &amp; series</CatalogHeading>
+        <div className="library-controls">
+          <fieldset className="library-filters" aria-label="Catalog type">
+            <button type="button" aria-pressed={type === "movie"} onClick={() => { if (type !== "movie") { setLoadedKey(""); setPage(1); setPosters([]); setType("movie"); } }}>Movies</button>
+            <button type="button" aria-pressed={type === "tv"} onClick={() => { if (type !== "tv") { setLoadedKey(""); setPage(1); setPosters([]); setType("tv"); } }}>TV shows</button>
+          </fieldset>
+          <label className="library-search"><span>Search titles</span><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search movies and TV shows" /></label>
+        </div>
         <div className="library-grid">
           {posters.map(poster => (
-            <button key={poster.src} type="button" className="library-card" aria-haspopup="dialog" onClick={() => setSelected(poster)}>
-              <span className="library-cover"><Image unoptimized src={poster.src} alt="" width={320} height={480} /></span>
+            <button key={`${poster.type}-${poster.id}`} type="button" className="library-card" aria-haspopup="dialog" onClick={() => setSelected(poster)}>
+              <span className="library-cover">{poster.posterUrl ? <Image unoptimized src={poster.posterUrl} alt="" width={320} height={480} /> : <span className="library-no-poster">{poster.title}</span>}</span>
               <span className="library-caption">{poster.title}</span>
             </button>
           ))}
         </div>
+        <div ref={sentinel} className="library-status" role="status">
+          {loading ? "Loading titles…" : error ? <>Unable to load titles. <button type="button" onClick={() => setRetry(value => value + 1)}>Try again</button></> : posters.length === 0 ? "No titles found." : null}
+        </div>
       </div>
-      {selected && <TitleDetailsDialog poster={selected} library={posters} onSelect={setSelected} dismiss={() => setSelected(null)} />}
+      {selected && <TitleDetailsDialog poster={selected} onSelect={setSelected} dismiss={() => setSelected(null)} />}
     </section>
   );
 }

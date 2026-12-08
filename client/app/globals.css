@@ -1100,3 +1100,13 @@ html::-webkit-scrollbar {
 .library-message button { text-decoration: underline; cursor: pointer; }
 .library-footer { position: relative; padding: 1.5rem var(--spacing-page); color: var(--color-muted); font-size: .8rem; }
 .library-page > .cinema-noise { z-index: 0; }
+
+.library-controls { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1rem; margin-bottom: 1.5rem; }
+.library-filters { display: flex; gap: 1.5rem; }
+.library-filters button { min-height: 44px; color: #bcb0bd; cursor: pointer; border-bottom: 2px solid transparent; }
+.library-filters button[aria-pressed="true"] { color: var(--color-paper); border-color: var(--color-paper); }
+.library-search { display: grid; gap: .4rem; color: #d0bfce; font-size: .8rem; width: min(100%, 22rem); }
+.library-controls .library-search input { width: 100%; min-height: 44px; padding: .6rem .8rem; border: 1px solid #d9ceda65; background: #17111d; color: var(--color-paper); }
+.library-status { padding: 1.5rem 0; color: #d0bfce; font-size: .875rem; }
+.library-status button, .title-detail-note button { text-decoration: underline; cursor: pointer; }
+.library-no-poster { display: grid; width: 100%; height: 100%; min-height: 5rem; place-items: center; padding: .5rem; color: #bcb0bd; text-align: center; }

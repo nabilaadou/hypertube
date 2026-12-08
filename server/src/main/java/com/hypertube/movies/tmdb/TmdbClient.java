@@ -1,6 +1,7 @@
 package com.hypertube.movies.tmdb;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import tools.jackson.databind.JsonNode;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.hypertube.movies.MovieDetails;
 import com.hypertube.movies.MoviePage;
@@ -78,6 +79,12 @@ public class TmdbClient {
             throw new Failure(Reason.INVALID_RESPONSE);
         }
         return movie.toDetails();
+    }
+
+    public JsonNode catalog(String uri, Object... variables) {
+        return readBody(get(uri, variables).onStatus(
+                status -> status.isSameCodeAs(HttpStatus.NOT_FOUND),
+                (request, response) -> { throw new Failure(Reason.MOVIE_NOT_FOUND); }), JsonNode.class);
     }
 
     private RestClient.ResponseSpec get(String uri, Object... variables) {

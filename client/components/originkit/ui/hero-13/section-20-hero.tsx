@@ -99,7 +99,7 @@ export function Section20Hero() {
         observer.disconnect();
         setPage(current => current + 1);
       }
-    }, { rootMargin: "400px" });
+    }, { rootMargin: "1200px 0px" });
     observer.observe(element);
     return () => observer.disconnect();
   }, [loading, error, page, totalPages, posters.length, loadedKey, type, search, query, animated, heroFinished]);
@@ -108,18 +108,19 @@ export function Section20Hero() {
     const element = catalog.current;
     if (!lenis || !element) return;
     let frame = 0;
+    const refreshDimensions = () => lenis.dimensions.resize();
+    ScrollTrigger.addEventListener("refreshInit", pauseScrollTriggers);
+    ScrollTrigger.addEventListener("refresh", refreshDimensions);
     const observer = new ResizeObserver(() => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        pauseScrollTriggers();
-        ScrollTrigger.refresh();
-        lenis.resize();
-      });
+      frame = requestAnimationFrame(() => ScrollTrigger.refresh(true));
     });
     observer.observe(element);
     return () => {
       observer.disconnect();
       cancelAnimationFrame(frame);
+      ScrollTrigger.removeEventListener("refreshInit", pauseScrollTriggers);
+      ScrollTrigger.removeEventListener("refresh", refreshDimensions);
       window.clearTimeout(layoutTimer.current);
     };
   }, [lenis, pauseScrollTriggers]);

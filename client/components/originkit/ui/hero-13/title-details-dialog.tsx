@@ -6,12 +6,14 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { catalogFetch, type CatalogDetails, type Episode } from "./catalog-api";
 import type { LibraryPoster } from "./library-posters";
+import { PosterImage } from "./poster-image";
 
 function TitleContent({ poster, onSelect }: {
   poster: LibraryPoster;
   onSelect: (poster: LibraryPoster) => void;
 }) {
   const [details, setDetails] = useState<CatalogDetails | null>(null);
+  const [failedArt, setFailedArt] = useState<string | null>(null);
   const [season, setSeason] = useState<number | null>(null);
   const [episode, setEpisode] = useState<number | null>(null);
   const [episodes, setEpisodes] = useState<Episode[]>([]);
@@ -51,8 +53,8 @@ function TitleContent({ poster, onSelect }: {
   const backdrop = details?.backdropUrl ?? poster.posterUrl;
   return (
     <>
-      <div className="title-detail-art" aria-hidden="true">
-        {backdrop && <Image unoptimized src={backdrop} alt="" fill sizes="(max-width: 48rem) 100vw, 850px" />}
+      <div className="title-detail-art" data-empty={!backdrop || failedArt === backdrop} aria-hidden="true">
+        {backdrop && failedArt !== backdrop && <Image unoptimized src={backdrop} alt="" fill sizes="(max-width: 48rem) 100vw, 850px" onError={() => setFailedArt(backdrop)} />}
         <span />
       </div>
       <div className="title-detail-content">
@@ -93,7 +95,7 @@ function TitleContent({ poster, onSelect }: {
                 <div className="title-detail-section-heading"><h3 id="similar-heading">More like this</h3></div>
                 <div className="title-detail-grid">
                   {details.similar.slice(0, 4).map(item => <button type="button" key={`${item.type}-${item.id}`} onClick={() => onSelect(item)} aria-label={`View ${item.title}`}>
-                    {item.posterUrl ? <Image unoptimized src={item.posterUrl} alt="" width={200} height={300} /> : <span className="library-no-poster">{item.title}</span>}
+                    <PosterImage key={item.posterUrl ?? "missing"} src={item.posterUrl} title={item.title} />
                     <span>{item.title}</span>
                   </button>)}
                 </div>

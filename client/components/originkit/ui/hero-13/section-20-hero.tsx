@@ -4,12 +4,12 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useLenis } from "lenis/react";
-import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import GalleryTunnel from "./gallery-tunnel";
 import type { LibraryPoster } from "./library-posters";
 import { catalogFetch, type CatalogPage, type CatalogType } from "./catalog-api";
 import { TitleDetailsDialog } from "./title-details-dialog";
+import { PosterImage } from "./poster-image";
 import { unfoldStart, type PosterTransition } from "./poster-handoff";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -159,6 +159,7 @@ export function Section20Hero() {
       }, 0.72)
       .to(".library-tunnel", { autoAlpha: 0, duration: 0.08 }, 0.92);
     let inFlight = false;
+    let waitingDialog: HTMLDialogElement | null = null;
     const flight = gsap.timeline({ paused: true })
       .to(timeline, { progress: unfoldStart, duration: 2, ease: "power1.in" })
       .to(timeline, { progress: 1, duration: 1.05, ease: "none" });
@@ -166,9 +167,20 @@ export function Section20Hero() {
     function land(atGrid: boolean) {
       if (!lenis) return;
       lenis.scrollTo(atGrid ? pin.end : pin.start, { immediate: true, force: true });
-      lenis.start();
       setHeroFinished(atGrid);
       inFlight = false;
+      const dialog = document.querySelector<HTMLDialogElement>("dialog[open]");
+      if (dialog) {
+        waitingDialog = dialog;
+        dialog.addEventListener("close", resumeAfterDialog, { once: true });
+      } else {
+        lenis.start();
+      }
+    }
+
+    function resumeAfterDialog() {
+      waitingDialog = null;
+      if (!inFlight && !document.querySelector("dialog[open]")) lenis?.start();
     }
 
     function launch(forward: boolean) {
@@ -282,6 +294,7 @@ export function Section20Hero() {
     ScrollTrigger.refresh();
     return () => {
       unsubscribe();
+      waitingDialog?.removeEventListener("close", resumeAfterDialog);
       window.removeEventListener("wheel", wheel, true);
       window.removeEventListener("touchstart", touchStart, true);
       window.removeEventListener("touchmove", touchMove, true);
@@ -314,16 +327,17 @@ export function Section20Hero() {
             <button type="button" aria-pressed={type === "movie"} onClick={() => { if (type !== "movie") { setLoadedKey(""); setPage(1); setPosters([]); setType("movie"); } }}>Movies</button>
             <button type="button" aria-pressed={type === "tv"} onClick={() => { if (type !== "tv") { setLoadedKey(""); setPage(1); setPosters([]); setType("tv"); } }}>TV shows</button>
           </fieldset>
-          <label className="library-search"><span>Search titles</span><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search movies and TV shows" /></label>
+          <label className="library-search"><span>Search titles</span><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={type === "movie" ? "Search movies" : "Search TV shows"} /></label>
         </div>
         <div className="library-grid">
-          {posters.map(poster => (
+          {posters.map((poster, index) => (
             <button key={`${poster.type}-${poster.id}`} type="button" className="library-card" aria-haspopup="dialog" onClick={() => setSelected(poster)}>
-              <span className="library-cover">{poster.posterUrl ? <Image unoptimized src={poster.posterUrl} alt="" width={320} height={480} /> : <span className="library-no-poster">{poster.title}</span>}</span>
+              <span className="library-cover"><PosterImage key={poster.posterUrl ?? "missing"} src={poster.posterUrl} title={poster.title} eager={index < 6} /></span>
               <span className="library-caption">{poster.title}</span>
             </button>
           ))}
         </div>
+        <p className="sr-only" aria-live="polite">{!loading && !error && posters.length > 0 ? `${posters.length} titles loaded` : ""}</p>
         <div ref={sentinel} className="library-status" role="status">
           {loading ? "Loading titles…" : error ? <>Unable to load titles. <button type="button" onClick={() => setRetry(value => value + 1)}>Try again</button></> : posters.length === 0 ? "No titles found." : null}
         </div>

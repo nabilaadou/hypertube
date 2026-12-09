@@ -1004,6 +1004,7 @@ html::-webkit-scrollbar {
   font-size: 1rem;
 }
 .auth-form-wrap .auth-password input { padding-right: 3rem; }
+.auth-form-wrap .auth-form input[aria-invalid="true"] { border-bottom-color: #f1adb5; }
 .auth-form-wrap .auth-form input:focus {
   border-bottom-color: var(--color-paper);
   box-shadow: 0 1px var(--color-paper);
@@ -1028,6 +1029,7 @@ html::-webkit-scrollbar {
 @media (width < 48rem) {
   .auth-form-section { grid-template-columns: minmax(0, 1fr); gap: 2.25rem; padding-block: 2rem 3rem; }
   .auth-form-section h1 { font-size: clamp(2.5rem, 17vw, 7rem); }
+  .auth-form-section-centered h1 { font-size: clamp(2.5rem, 11vw, 3.25rem); }
   .auth-form-wrap { width: min(100%, 29rem); }
 }
 @media (width < 26rem) { .auth-name-row { grid-template-columns: 1fr; } }
@@ -1042,7 +1044,8 @@ html::-webkit-scrollbar {
 .auth-field-error { display: block; color: #f1adb5; font-size: 0.8rem; }
 
 .library-page { --quote-background: 1; position: relative; isolation: isolate; min-height: 100svh; background: var(--color-quote); }
-.library-header { position: fixed; z-index: 5; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 2rem var(--spacing-page); }
+.library-header { position: fixed; z-index: 5; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 2rem var(--spacing-page); pointer-events: none; text-shadow: 0 1px 8px #100d15; }
+.library-header > a, .library-navigation { pointer-events: auto; }
 .library-navigation { display: flex; align-items: center; gap: clamp(.75rem, 2vw, 1.5rem); }
 .library-stage { position: relative; z-index: 1; min-height: 100svh; }
 .library-tunnel, .library-hero-content { position: absolute; inset: 0 0 auto; height: 100svh; }
@@ -1057,7 +1060,7 @@ html::-webkit-scrollbar {
 .library-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem clamp(.75rem, 1.8vw, 2rem); }
 @media (min-width: 42rem) { .library-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (min-width: 70rem) { .library-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
-.library-card { min-width: 0; align-self: start; text-align: left; cursor: pointer; }
+.library-card { scroll-margin-top: 7rem; min-width: 0; align-self: start; text-align: left; cursor: pointer; }
 .library-cover { display: block; aspect-ratio: 2 / 3; background: #17111d; outline: 1px solid #e2d7e838; box-shadow: 0 4px 12px #100d154d; }
 .library-cover img { width: 100%; height: 100%; object-fit: contain; }
 .library-card:is(:hover, :focus-visible) .library-cover { outline-color: var(--color-paper); }
@@ -1069,6 +1072,7 @@ html::-webkit-scrollbar {
 .title-detail-close { position: absolute; z-index: 2; top: 1rem; right: 1rem; display: grid; width: 44px; height: 44px; place-items: center; border: 0; background: transparent; color: var(--color-paper); cursor: pointer; filter: drop-shadow(0 1px 3px #100d15); }
 .title-detail-close:is(:hover, :focus-visible) { color: var(--color-focus); outline: none; }
 .title-detail-art { position: relative; height: clamp(12rem, 31vw, 20rem); overflow: hidden; background: #17111d; }
+.title-detail-art[data-empty="true"] { height: 4rem; }
 .title-detail-art img { object-fit: cover; object-position: center 35%; }
 .title-detail .title-detail-art span { position: absolute; inset: 0; background: linear-gradient(180deg, #100d1526 0%, #20172944 50%, #201729 100%); }
 .title-detail-content { position: relative; padding: 0 clamp(1.25rem, 4vw, 2.75rem) clamp(1.75rem, 4vw, 3rem); }
@@ -1110,4 +1114,4 @@ html::-webkit-scrollbar {
 .library-controls .library-search input { width: 100%; min-height: 44px; padding: .6rem .8rem; border: 1px solid #d9ceda65; background: #17111d; color: var(--color-paper); }
 .library-status { padding: 1.5rem 0; color: #d0bfce; font-size: .875rem; }
 .library-status button, .title-detail-note button { text-decoration: underline; cursor: pointer; }
-.library-no-poster { display: grid; width: 100%; height: 100%; min-height: 5rem; place-items: center; padding: .5rem; color: #bcb0bd; text-align: center; }
+.library-no-poster { display: grid; width: 100%; height: 100%; min-height: 5rem; aspect-ratio: 2 / 3; background: #17111d; place-items: center; padding: .5rem; color: #bcb0bd; text-align: center; }

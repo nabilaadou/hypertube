@@ -29,12 +29,21 @@ export function Section20Hero() {
   const [tunnelImages, setTunnelImages] = useState<string[]>([]);
   const sentinel = useRef<HTMLDivElement>(null);
   const [motion, setMotion] = useState(false);
+  const [heroFinished, setHeroFinished] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [selected, setSelected] = useState<LibraryPoster | null>(null);
   const stage = useRef<HTMLElement>(null);
   const catalog = useRef<HTMLDivElement>(null);
   const transition = useRef<PosterTransition>({ progress: 0, targets: [] });
   const skipFlight = useRef<(() => void) | null>(null);
+  const layoutRefreshing = useRef(false);
+  const layoutTimer = useRef(0);
+
+  const pauseScrollTriggers = useCallback(() => {
+    layoutRefreshing.current = true;
+    window.clearTimeout(layoutTimer.current);
+    layoutTimer.current = window.setTimeout(() => { layoutRefreshing.current = false; }, 250);
+  }, []);
   const lenis = useLenis();
   const images = useMemo(() => tunnelImages, [tunnelImages]);
   const onUnavailable = useCallback(() => setUnavailable(true), []);
@@ -68,7 +77,11 @@ export function Section20Hero() {
       ]);
       setTotalPages(result.totalPages);
       setLoadedKey(`${type}:${search}`);
-      if (page === 1) setTunnelImages(previous => previous.length ? previous : result.results.flatMap(item => item.posterUrl ? [item.posterUrl] : []));
+      if (page === 1) setTunnelImages(previous => previous.length ? previous : result.results.flatMap(item => {
+        const prefix = "https://image.tmdb.org/t/p/w500/";
+        if (!item.posterUrl) return [];
+        return [item.posterUrl.startsWith(prefix) ? `/tmdb-posters/${item.posterUrl.slice(prefix.length)}` : item.posterUrl];
+      }));
       setLoading(false);
     }).catch(() => {
       if (!controller.signal.aborted) { setError(true); setLoading(false); }
@@ -78,7 +91,7 @@ export function Section20Hero() {
 
   useEffect(() => {
     const element = sentinel.current;
-    if (!element || loading || error || posters.length === 0 || loadedKey !== `${type}:${search}` || query.trim() !== search || page >= totalPages) return;
+    if (!element || (animated && !heroFinished) || loading || error || posters.length === 0 || loadedKey !== `${type}:${search}` || query.trim() !== search || page >= totalPages) return;
     const observer = new IntersectionObserver(entries => {
       if (entries[0].isIntersecting) {
         observer.disconnect();
@@ -87,7 +100,27 @@ export function Section20Hero() {
     }, { rootMargin: "400px" });
     observer.observe(element);
     return () => observer.disconnect();
-  }, [loading, error, page, totalPages, posters.length, loadedKey, type, search, query]);
+  }, [loading, error, page, totalPages, posters.length, loadedKey, type, search, query, animated, heroFinished]);
+
+  useEffect(() => {
+    const element = catalog.current;
+    if (!lenis || !element) return;
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        pauseScrollTriggers();
+        ScrollTrigger.refresh();
+        lenis.resize();
+      });
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      window.clearTimeout(layoutTimer.current);
+    };
+  }, [lenis, pauseScrollTriggers]);
 
   useGSAP(() => {
     const section = stage.current;
@@ -134,12 +167,14 @@ export function Section20Hero() {
       if (!lenis) return;
       lenis.scrollTo(atGrid ? pin.end : pin.start, { immediate: true, force: true });
       lenis.start();
+      setHeroFinished(atGrid);
       inFlight = false;
     }
 
     function launch(forward: boolean) {
       if (inFlight || !lenis || lenis.isStopped) return;
       inFlight = true;
+      setHeroFinished(false);
       lenis.stop();
       lenis.scrollTo(forward ? pin.start : pin.end, { immediate: true, force: true });
       if (forward) flight.play();
@@ -155,6 +190,7 @@ export function Section20Hero() {
     flight.eventCallback("onComplete", () => land(true));
     flight.eventCallback("onReverseComplete", () => land(false));
     const unsubscribe = lenis.on("scroll", ({ scroll }) => {
+      if (layoutRefreshing.current) return;
       if (flight.progress() === 0 && scroll > pin.start) launch(true);
       else if (flight.progress() === 1 && scroll < pin.end) launch(false);
     });
@@ -166,6 +202,7 @@ export function Section20Hero() {
       land(true);
       grid.querySelector("button")?.focus({ preventScroll: true });
     };
+    pauseScrollTriggers();
     ScrollTrigger.refresh();
     return () => {
       unsubscribe();
@@ -174,7 +211,7 @@ export function Section20Hero() {
       skipFlight.current = null;
       transition.current = { progress: 0, targets: [] };
     };
-  }, { scope: stage, dependencies: [animated, lenis], revertOnUpdate: true });
+  }, { scope: stage, dependencies: [animated, lenis, pauseScrollTriggers], revertOnUpdate: true });
 
   return (
     <section ref={stage} className="library-stage">

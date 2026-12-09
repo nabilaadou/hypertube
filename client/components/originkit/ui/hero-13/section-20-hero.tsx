@@ -5,6 +5,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useLenis } from "lenis/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import GalleryTunnel from "./gallery-tunnel";
 import type { LibraryPoster } from "./library-posters";
 import { catalogFetch, type CatalogPage, type CatalogType } from "./catalog-api";
@@ -30,6 +31,7 @@ export function Section20Hero() {
   const sentinel = useRef<HTMLDivElement>(null);
   const [motion, setMotion] = useState(false);
   const [heroFinished, setHeroFinished] = useState(false);
+  const [returnHint, setReturnHint] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [selected, setSelected] = useState<LibraryPoster | null>(null);
   const stage = useRef<HTMLElement>(null);
@@ -216,7 +218,10 @@ export function Section20Hero() {
       upwardGestures += 1;
       if (upwardGestures >= 2) {
         upwardGestures = 0;
+        setReturnHint(false);
         launch(false);
+      } else {
+        setReturnHint(true);
       }
     }
 
@@ -227,6 +232,7 @@ export function Section20Hero() {
       lastWheel = now;
       if (event.deltaY > 0) {
         upwardGestures = 0;
+        setReturnHint(false);
         return;
       }
       if (!atLibraryTop()) return;
@@ -244,7 +250,10 @@ export function Section20Hero() {
     function touchMove(event: TouchEvent) {
       if (touchStartY === null || event.touches.length !== 1) return;
       const delta = event.touches[0].clientY - touchStartY;
-      if (delta < -8) upwardGestures = 0;
+      if (delta < -8) {
+        upwardGestures = 0;
+        setReturnHint(false);
+      }
       if (!touchAtTop || delta <= 8) return;
       event.preventDefault();
       if (!touchCounted) {
@@ -262,7 +271,10 @@ export function Section20Hero() {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
           event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement ||
           event.target instanceof HTMLSelectElement || event.target instanceof HTMLElement && event.target.isContentEditable) return;
-      if (event.key === "ArrowDown" || event.key === "PageDown" || event.key === "End") upwardGestures = 0;
+      if (event.key === "ArrowDown" || event.key === "PageDown" || event.key === "End") {
+        upwardGestures = 0;
+        setReturnHint(false);
+      }
       if (!["ArrowUp", "PageUp", "Home"].includes(event.key) || !atLibraryTop()) return;
       event.preventDefault();
       if (!event.repeat) countUpwardGesture();
@@ -342,6 +354,12 @@ export function Section20Hero() {
           {loading ? "Loading titles…" : error ? <>Unable to load titles. <button type="button" onClick={() => setRetry(value => value + 1)}>Try again</button></> : posters.length === 0 ? "No titles found." : null}
         </div>
       </div>
+      {returnHint && createPortal(
+        <div className="library-return-hint" role="status">
+          <span className="library-return-hint-text">Scroll up again to return to the intro.</span>
+        </div>,
+        document.body,
+      )}
       {selected && <TitleDetailsDialog poster={selected} onSelect={setSelected} dismiss={() => setSelected(null)} />}
     </section>
   );

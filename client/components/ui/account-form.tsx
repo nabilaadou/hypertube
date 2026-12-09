@@ -9,6 +9,11 @@ import { Noise } from "@/app/components/noise";
 type Mode = "login" | "register";
 type Props = { mode: Mode };
 
+const providerOptions = [
+  { label: "Google", id: "google_oauth2" },
+  { label: "42", id: "marvin" },
+] as const;
+
 type AuthResult = { user?: { username?: string }; detail?: string; title?: string };
 
 async function submitCredentials(mode: Mode, data: FormData): Promise<AuthResult> {
@@ -49,6 +54,10 @@ export function AccountForm({ mode }: Props) {
   const [providerStatus, setProviderStatus] = useState<"loading" | "ready" | "error">("loading");
   const [providerAttempt, setProviderAttempt] = useState(0);
   const [providers, setProviders] = useState<{ csrfToken: string; providers: string[] } | null>(null);
+  const unavailableProviders = providerStatus === "ready"
+    ? providerOptions.filter(provider => !providers?.providers.includes(provider.id))
+    : [];
+
   useEffect(() => {
     const oauthError = new URLSearchParams(window.location.search).get("oauth_error");
     if (oauthError === "cancelled" || oauthError === "sign_in_failed") {
@@ -94,7 +103,11 @@ export function AccountForm({ mode }: Props) {
     }
     setBusy(true); setError("");
     try { await submitCredentials(mode, data); window.location.assign("/library"); }
-    catch (problem) { setError(problem instanceof Error ? problem.message : "Something went wrong. Please try again."); }
+    catch (problem) {
+      setError(problem instanceof TypeError
+        ? "Could not connect to the authentication service. Please try again."
+        : problem instanceof Error ? problem.message : "Something went wrong. Please try again.");
+    }
     finally { setBusy(false); }
   };
   return (
@@ -110,17 +123,20 @@ export function AccountForm({ mode }: Props) {
           <div className="auth-providers">
             <div className="auth-divider">Continue with</div>
             <div className="auth-provider-row">
-              {([{ label: "Google", id: "google_oauth2" }, { label: "42", id: "marvin" }] as const).map(({ label, id }) => (
+              {providerOptions.map(({ label, id }) => (
                 <form key={id} method="post" action={`${process.env.NEXT_PUBLIC_AUTH_URL || "http://localhost:4567"}/auth/${id}`}>
                   <input type="hidden" name="authenticity_token" value={providers?.csrfToken || ""} />
                   <input type="hidden" name="web_login" value="true" />
-                  <button type="submit" disabled={!providers?.providers.includes(id)}><Image src={id === "marvin" ? "/icons/42.svg" : "/icons/google.svg"} alt="" width={20} height={20} />{label}</button>
+                  <button type="submit" disabled={providerStatus !== "ready" || !providers?.providers.includes(id)}
+                    aria-describedby={providerStatus === "ready" && !providers?.providers.includes(id) ? "provider-availability" : undefined}><Image src={id === "marvin" ? "/icons/42.svg" : "/icons/google.svg"} alt="" width={20} height={20} />{label}</button>
                 </form>
               ))}
             </div>
             {providerStatus === "loading" && <p className="auth-provider-status" role="status">Loading sign-in options…</p>}
             {providerStatus === "error" && <p className="auth-provider-status" role="status">Sign-in options are unavailable. <button type="button" onClick={() => { setProviderStatus("loading"); setProviderAttempt((attempt) => attempt + 1); }}>Try again</button></p>}
-            {providerStatus === "ready" && providers?.providers.length === 0 && <p className="auth-provider-status">Provider sign-in is not configured.</p>}
+            {unavailableProviders.length > 0 && <p id="provider-availability" className="auth-provider-status" role="status">
+              {unavailableProviders.map(provider => provider.label).join(" and ")} sign-in is unavailable.
+            </p>}
           </div>
           <p className="auth-method-divider">Or continue with your username</p>
           {register && <p className="auth-required">All fields are required.</p>}

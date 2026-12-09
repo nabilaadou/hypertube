@@ -113,7 +113,10 @@ export function Section20Hero() {
     ScrollTrigger.addEventListener("refresh", refreshDimensions);
     const observer = new ResizeObserver(() => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => ScrollTrigger.refresh(true));
+      frame = requestAnimationFrame(() => {
+        lenis.dimensions.resize();
+        ScrollTrigger.refresh(true);
+      });
     });
     observer.observe(element);
     return () => {

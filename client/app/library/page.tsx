@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Hero13 from "@/components/originkit/hero-13";
 import { Noise } from "../components/noise";
+import { SiteMenu } from "../components/site-menu";
 
 type Status = "loading" | "signed-in" | "error";
 
@@ -38,6 +39,10 @@ export default function LibraryPage() {
     <Noise animated={false} />
     <header className="library-header">
       <a href="/" className="font-display text-3xl leading-none font-black tracking-wide uppercase md:text-4xl">Hypertube</a>
+      <nav className="library-navigation" aria-label="Library navigation">
+        <a href="/">Home</a>
+        <SiteMenu />
+      </nav>
     </header>
     {status === "signed-in" ? <Hero13 /> : <div className="library-message" role="status">{status === "loading" ? "Opening your library…" : <>Unable to connect. <button type="button" onClick={() => window.location.reload()}>Try again</button></>}</div>}
     <footer className="library-footer">Hypertube</footer>

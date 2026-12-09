@@ -189,10 +189,86 @@ export function Section20Hero() {
     if (window.scrollY >= pin.end) flight.progress(1);
     flight.eventCallback("onComplete", () => land(true));
     flight.eventCallback("onReverseComplete", () => land(false));
+    let upwardGestures = 0;
+    let lastWheel = 0;
+    let touchStartY: number | null = null;
+    let touchAtTop = false;
+    let touchCounted = false;
+
+    function atLibraryTop() {
+      return !inFlight && !lenis?.isStopped && flight.progress() === 1 &&
+        (lenis?.scroll ?? window.scrollY) <= pin.end + 2;
+    }
+
+    function countUpwardGesture() {
+      upwardGestures += 1;
+      if (upwardGestures >= 2) {
+        upwardGestures = 0;
+        launch(false);
+      }
+    }
+
+    function wheel(event: WheelEvent) {
+      if (event.ctrlKey || event.deltaY === 0) return;
+      const now = performance.now();
+      const newGesture = now - lastWheel > 220;
+      lastWheel = now;
+      if (event.deltaY > 0) {
+        upwardGestures = 0;
+        return;
+      }
+      if (!atLibraryTop()) return;
+      event.preventDefault();
+      if (newGesture) countUpwardGesture();
+    }
+
+    function touchStart(event: TouchEvent) {
+      if (event.touches.length !== 1) return;
+      touchStartY = event.touches[0].clientY;
+      touchAtTop = atLibraryTop();
+      touchCounted = false;
+    }
+
+    function touchMove(event: TouchEvent) {
+      if (touchStartY === null || event.touches.length !== 1) return;
+      const delta = event.touches[0].clientY - touchStartY;
+      if (delta < -8) upwardGestures = 0;
+      if (!touchAtTop || delta <= 8) return;
+      event.preventDefault();
+      if (!touchCounted) {
+        touchCounted = true;
+        countUpwardGesture();
+      }
+    }
+
+    function touchEnd() {
+      touchStartY = null;
+      touchAtTop = false;
+    }
+
+    function keyDown(event: KeyboardEvent) {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+          event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement ||
+          event.target instanceof HTMLSelectElement || event.target instanceof HTMLElement && event.target.isContentEditable) return;
+      if (event.key === "ArrowDown" || event.key === "PageDown" || event.key === "End") upwardGestures = 0;
+      if (!["ArrowUp", "PageUp", "Home"].includes(event.key) || !atLibraryTop()) return;
+      event.preventDefault();
+      if (!event.repeat) countUpwardGesture();
+    }
+
+    window.addEventListener("wheel", wheel, { capture: true, passive: false });
+    window.addEventListener("touchstart", touchStart, { capture: true, passive: true });
+    window.addEventListener("touchmove", touchMove, { capture: true, passive: false });
+    window.addEventListener("touchend", touchEnd, { capture: true, passive: true });
+    window.addEventListener("touchcancel", touchEnd, { capture: true, passive: true });
+    window.addEventListener("keydown", keyDown, true);
+
     const unsubscribe = lenis.on("scroll", ({ scroll }) => {
       if (layoutRefreshing.current) return;
-      if (flight.progress() === 0 && scroll > pin.start) launch(true);
-      else if (flight.progress() === 1 && scroll < pin.end) launch(false);
+      if (flight.progress() === 0 && scroll > pin.start + 1) launch(true);
+      else if (!inFlight && flight.progress() === 1 && scroll < pin.end) {
+        lenis.scrollTo(pin.end, { immediate: true });
+      }
     });
     skipFlight.current = () => {
       inFlight = true;
@@ -206,6 +282,12 @@ export function Section20Hero() {
     ScrollTrigger.refresh();
     return () => {
       unsubscribe();
+      window.removeEventListener("wheel", wheel, true);
+      window.removeEventListener("touchstart", touchStart, true);
+      window.removeEventListener("touchmove", touchMove, true);
+      window.removeEventListener("touchend", touchEnd, true);
+      window.removeEventListener("touchcancel", touchEnd, true);
+      window.removeEventListener("keydown", keyDown, true);
       if (inFlight) lenis.start();
       grid.inert = false;
       skipFlight.current = null;

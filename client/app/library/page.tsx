@@ -40,7 +40,6 @@ export default function LibraryPage() {
     <header className="library-header">
       <a href="/" className="font-display text-3xl leading-none font-black tracking-wide uppercase md:text-4xl">Hypertube</a>
       <nav className="library-navigation" aria-label="Library navigation">
-        <a href="/">Home</a>
         <SiteMenu />
       </nav>
     </header>

@@ -72,6 +72,17 @@ services:
         - action: rebuild
           path: ./server/pom.xml
 
+  torrent-service:
+    build: ./torrent-service
+    init: true
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./torrent-service/app
+          target: /service/app
+        - action: rebuild
+          path: ./torrent-service/pyproject.toml
+
   client:
     build: ./client
     init: true

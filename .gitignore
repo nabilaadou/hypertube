@@ -10,3 +10,10 @@
 
 assets/
 /design-assets/
+
+/torrent-service/.venv/
+/torrent-service/.pytest_cache/
+/torrent-service/*.egg-info/
+/torrent-service/build/
+**/__pycache__/
+*.pyc

@@ -34,6 +34,8 @@ Compose reads service settings from the root `.env`. If you already have one, ad
 
 Press Ctrl+C to stop the services. Run `make down` to remove the containers and network while keeping PostgreSQL data and downloaded assets. Run `make clean` to also delete the database and asset volumes, orphaned project containers, and images built for Hypertube.
 
+The internal Python torrent service also starts with Compose. Its current metadata API and local development instructions are documented in [torrent-service/README.md](torrent-service/README.md). It is not yet connected to playback.
+
 ## Run without Docker
 
 Install JDK 21 or newer, Maven 3.9 or newer, Node.js 24 or newer, and npm.

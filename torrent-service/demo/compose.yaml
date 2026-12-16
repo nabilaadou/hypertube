@@ -1,0 +1,36 @@
+# Isolated demo only; no tracker, seeder, or service ports are published to the host.
+services:
+  tracker:
+    image: epicmorg/opentracker:latest
+    networks: [demo]
+
+  seeder:
+    build:
+      context: .
+      dockerfile: Dockerfile.seeder
+    depends_on:
+      tracker:
+        condition: service_healthy
+    volumes:
+      - fixture:/fixture
+    networks: [demo]
+
+  discovery:
+    build:
+      context: ..
+    command: ["python", "-m", "app.trackers.demo"]
+    depends_on:
+      tracker:
+        condition: service_healthy
+      seeder:
+        condition: service_started
+    volumes:
+      - fixture:/fixture:ro
+    networks: [demo]
+
+volumes:
+  fixture:
+
+networks:
+  demo:
+    internal: true

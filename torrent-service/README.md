@@ -20,3 +20,18 @@ curl -H 'Content-Type: application/x-bittorrent' --data-binary @path/to/file.tor
 ```
 
 The response includes the single file's name, size, piece size, piece count, v1 info-hash, and tracker address when present. Multi-file and v2 torrents are rejected for now. A successful response describes metadata only; it does not establish whether peers or playable media are available.
+
+## Local tracker discovery demo
+
+The separate demo Compose stack uses an existing OpenTracker and Transmission seeder solely as isolated test tools. It generates a small private single-file torrent and asks the tracker for peers using our Python HTTP tracker client. No video or public tracker is involved, and no demo ports are published to the host.
+
+With Docker running, from the repository root:
+
+```sh
+docker compose -f torrent-service/demo/compose.yaml up --build --abort-on-container-exit --exit-code-from discovery
+docker compose -f torrent-service/demo/compose.yaml down -v
+```
+
+A successful run prints `Discovered seeder: ...:51413`. The second command removes the demo's test volume. The tracker image uses its upstream `latest` tag, so the test tools may change over time.
+
+The tracker client performs a single HTTP(S) `started` announce and supports compact IPv4 and dictionary peer lists. It does not yet listen on the advertised peer port, connect to peers, maintain announce sessions, support UDP trackers or compact IPv6 peers, or download files. The demo's advertised port is used only for discovery testing. Future integration must validate tracker destinations and apply appropriate network restrictions before accepting untrusted torrent URLs.

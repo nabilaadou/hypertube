@@ -2,6 +2,11 @@
 services:
   tracker:
     image: epicmorg/opentracker:latest
+    healthcheck:
+      test: ["CMD-SHELL", "curl --silent --output /dev/null http://127.0.0.1:6969/announce"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
     networks: [demo]
 
   seeder:

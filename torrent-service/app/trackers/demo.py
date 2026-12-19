@@ -6,9 +6,17 @@ import sys
 import time
 from pathlib import Path
 
-from app.peers.handshake import PeerHandshakeError, handshake_with_peer
+from app.peers.handshake import PeerHandshakeError, open_peer
+from app.peers.messages import PeerMessageError, wait_until_ready
 from app.torrents.metadata import parse_metadata
 from app.trackers.http import TrackerError, announce
+
+
+async def check_peer(peer, metadata, peer_id):
+    async with open_peer(peer.host, peer.port, bytes.fromhex(metadata.info_hash), peer_id) as (reader, writer, handshake):
+        print("Peer handshake succeeded; remote peer ID: {}".format(handshake.peer_id.hex()), flush=True)
+        state = await wait_until_ready(reader, writer, metadata.piece_count)
+        print("Peer unchoked us and has {} piece(s)".format(len(state.available)), flush=True)
 
 
 def main():
@@ -31,12 +39,11 @@ def main():
         if peers:
             print("Discovered seeder: {}:{} (announce interval: {} seconds)".format(peers[0].host, peers[0].port, response.interval), flush=True)
             try:
-                handshake = asyncio.run(handshake_with_peer(peers[0].host, peers[0].port, bytes.fromhex(metadata.info_hash), peer_id))
-            except PeerHandshakeError as exc:
+                asyncio.run(check_peer(peers[0], metadata, peer_id))
+            except (PeerHandshakeError, PeerMessageError) as exc:
                 print("Waiting for peer handshake: {}".format(exc), flush=True)
                 time.sleep(2)
                 continue
-            print("Peer handshake succeeded; remote peer ID: {}".format(handshake.peer_id.hex()), flush=True)
             return 0
         print("Waiting for seeder to announce...", flush=True)
         time.sleep(2)

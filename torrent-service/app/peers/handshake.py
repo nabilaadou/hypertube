@@ -1,6 +1,7 @@
 """BitTorrent v1 outgoing peer handshake."""
 
 import asyncio
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
 PROTOCOL = b"BitTorrent protocol"
@@ -33,8 +34,9 @@ def parse_handshake(data: bytes, expected_info_hash: bytes) -> Handshake:
     return Handshake(peer_id=data[48:68], reserved=data[20:28])
 
 
-async def handshake_with_peer(host: str, port: int, info_hash: bytes, peer_id: bytes, timeout: float = 10) -> Handshake:
-    """Connect, exchange one handshake within the deadline, then close the connection."""
+@asynccontextmanager
+async def open_peer(host: str, port: int, info_hash: bytes, peer_id: bytes, timeout: float = 10):
+    """Open a verified peer connection and close it when the caller is done."""
     message = make_handshake(info_hash, peer_id)
     if not host or not 1 <= port <= 65535 or timeout <= 0:
         raise ValueError("Invalid peer address, port, or timeout")
@@ -46,16 +48,18 @@ async def handshake_with_peer(host: str, port: int, info_hash: bytes, peer_id: b
         writer.write(message)
         await writer.drain()
         response = await reader.readexactly(HANDSHAKE_SIZE)
-        return parse_handshake(response, info_hash)
+        return reader, parse_handshake(response, info_hash)
 
     try:
-        return await asyncio.wait_for(exchange(), timeout)
-    except asyncio.TimeoutError as exc:
-        raise PeerHandshakeError("Peer handshake timed out") from exc
-    except asyncio.IncompleteReadError as exc:
-        raise PeerHandshakeError("Peer closed before completing its handshake") from exc
-    except OSError as exc:
-        raise PeerHandshakeError("Peer connection failed: {}".format(exc)) from exc
+        try:
+            reader, handshake = await asyncio.wait_for(exchange(), timeout)
+        except asyncio.TimeoutError as exc:
+            raise PeerHandshakeError("Peer handshake timed out") from exc
+        except asyncio.IncompleteReadError as exc:
+            raise PeerHandshakeError("Peer closed before completing its handshake") from exc
+        except OSError as exc:
+            raise PeerHandshakeError("Peer connection failed: {}".format(exc)) from exc
+        yield reader, writer, handshake
     finally:
         if writer is not None:
             writer.close()
@@ -63,3 +67,9 @@ async def handshake_with_peer(host: str, port: int, info_hash: bytes, peer_id: b
                 await writer.wait_closed()
             except OSError:
                 pass
+
+
+async def handshake_with_peer(host: str, port: int, info_hash: bytes, peer_id: bytes, timeout: float = 10) -> Handshake:
+    """Exchange one handshake and close, for callers needing only identification."""
+    async with open_peer(host, port, info_hash, peer_id, timeout) as (_, _, handshake):
+        return handshake

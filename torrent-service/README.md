@@ -1,6 +1,6 @@
 # Torrent service
 
-The service currently parses single-file BitTorrent v1 metadata. It supports an HTTP tracker announce and an outgoing peer handshake. It does not download files or stream video yet. The API is internal to the Docker Compose network and does not have its own authentication; do not expose it publicly.
+The service currently parses single-file BitTorrent v1 metadata. It supports an HTTP tracker announce and an outgoing peer handshake and initial availability and unchoke messages. It does not download files or stream video yet. The API is internal to the Docker Compose network and does not have its own authentication; do not expose it publicly.
 
 From this directory, run locally with Python 3.9 or newer:
 
@@ -23,7 +23,7 @@ The response includes the single file's name, size, piece size, piece count, v1 
 
 ## Local tracker discovery demo
 
-The separate demo Compose stack uses an existing OpenTracker and Transmission seeder solely as isolated test tools. It generates a small private single-file torrent and asks the tracker for peers using our Python HTTP tracker client, then exchanges a handshake with the seeder. No video or public tracker is involved, and no demo ports are published to the host.
+The separate demo Compose stack uses an existing OpenTracker and Transmission seeder solely as isolated test tools. It generates a small private single-file torrent and asks the tracker for peers using our Python HTTP tracker client, then exchanges a handshake and interested/unchoke messages with the seeder. No video or public tracker is involved, and no demo ports are published to the host.
 
 With Docker running, from the repository root:
 
@@ -32,6 +32,6 @@ docker compose -f torrent-service/demo/compose.yaml up --build --abort-on-contai
 docker compose -f torrent-service/demo/compose.yaml down -v
 ```
 
-A successful run prints `Discovered seeder: ...:51413` followed by `Peer handshake succeeded`. The second command removes the demo's test volume. The tracker image uses its upstream `latest` tag, so the test tools may change over time.
+A successful run prints `Discovered seeder: ...:51413` followed by `Peer handshake succeeded` and `Peer unchoked us`. The second command removes the demo's test volume. The tracker image uses its upstream `latest` tag, so the test tools may change over time.
 
-The tracker client performs a single HTTP(S) `started` announce and supports compact IPv4 and dictionary peer lists. The handshake connection closes after verification. The service does not yet listen on the advertised peer port, exchange peer messages after the handshake, maintain announce sessions, support UDP trackers or compact IPv6 peers, or download files. The demo's advertised port is used only for discovery testing. Future integration must validate tracker destinations and apply appropriate network restrictions before accepting untrusted torrent URLs.
+The tracker client performs a single HTTP(S) `started` announce and supports compact IPv4 and dictionary peer lists. The demo closes the peer connection after the unchoke. The service does not yet listen on the advertised peer port, request pieces, maintain announce sessions, support UDP trackers or compact IPv6 peers, or download files. The demo's advertised port is used only for discovery testing. Future integration must validate tracker destinations and apply appropriate network restrictions before accepting untrusted torrent URLs.

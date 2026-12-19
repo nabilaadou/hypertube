@@ -7,25 +7,25 @@ import tempfile
 import time
 from pathlib import Path
 
-from app.peers.handshake import PeerHandshakeError, open_peer
-from app.peers.messages import PeerMessageError, wait_until_ready
+from app.peers.pool import PeerPool
 from app.peers.piece import PieceDownloadError
-from app.storage.download import download_file
+from app.storage.download import download_verified_file
 from app.torrents.metadata import parse_metadata
-from app.trackers.http import TrackerError, announce
+from app.trackers.http import Peer, TrackerError, announce
 
 
-async def check_peer(peer, metadata, peer_id):
-    async with open_peer(peer.host, peer.port, bytes.fromhex(metadata.info_hash), peer_id) as (reader, writer, handshake):
-        print("Peer handshake succeeded; remote peer ID: {}".format(handshake.peer_id.hex()), flush=True)
-        state = await wait_until_ready(reader, writer, metadata.piece_count)
-        print("Peer unchoked us and has {} piece(s)".format(len(state.available)), flush=True)
+async def download_from_peers(peers, metadata, peer_id):
+    # A deliberately unreachable first candidate demonstrates connection failover.
+    candidates = [Peer("127.0.0.1", 1)] + peers
+    async with PeerPool(candidates, metadata, peer_id, connect_timeout=2) as pool:
         with tempfile.TemporaryDirectory() as directory:
             destination = Path(directory) / "sample.txt"
-            await download_file(reader, writer, state, metadata, destination)
+            await download_verified_file(metadata, destination, pool.get_piece)
             if destination.read_bytes() != Path("/fixture/data/sample.txt").read_bytes():
                 raise PieceDownloadError("Downloaded file differs from the fixture")
-            print("Downloaded and verified {} bytes across {} pieces matching the fixture".format(metadata.length, metadata.piece_count), flush=True)
+            if candidates[0] not in pool.failed:
+                raise PieceDownloadError("Expected unreachable peer to be skipped")
+            print("Skipped an unreachable peer and downloaded {} verified bytes across {} pieces".format(metadata.length, metadata.piece_count), flush=True)
 
 
 def main():
@@ -45,16 +45,16 @@ def main():
             continue
         # Transmission uses this fixed port; do not mistake our own announce for the seeder.
         peers = [peer for peer in response.peers if peer.port == 51413]
-        if peers:
-            print("Discovered seeder: {}:{} (announce interval: {} seconds)".format(peers[0].host, peers[0].port, response.interval), flush=True)
+        if len(peers) >= 2:
+            print("Discovered {} seeders (announce interval: {} seconds)".format(len(peers), response.interval), flush=True)
             try:
-                asyncio.run(check_peer(peers[0], metadata, peer_id))
-            except (PeerHandshakeError, PeerMessageError, PieceDownloadError) as exc:
+                asyncio.run(download_from_peers(peers, metadata, peer_id))
+            except PieceDownloadError as exc:
                 print("Peer exchange failed: {}".format(exc), flush=True)
                 time.sleep(2)
                 continue
             return 0
-        print("Waiting for seeder to announce...", flush=True)
+        print("Waiting for both seeders to announce...", flush=True)
         time.sleep(2)
     print("Timed out waiting for a seeder", file=sys.stderr)
     return 1

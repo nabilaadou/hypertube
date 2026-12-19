@@ -20,6 +20,24 @@ services:
       - fixture:/fixture
     networks: [demo]
 
+  seeder-two:
+    build:
+      context: .
+      dockerfile: Dockerfile.seeder
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        while [ ! -f /fixture/sample.torrent ]; do sleep 1; done
+        exec transmission-cli -M -p 51413 -g /tmp/transmission-two -w /fixture/data /fixture/sample.torrent
+    depends_on:
+      tracker:
+        condition: service_healthy
+      seeder:
+        condition: service_started
+    volumes:
+      - fixture:/fixture:ro
+    networks: [demo]
+
   discovery:
     build:
       context: ..
@@ -28,6 +46,8 @@ services:
       tracker:
         condition: service_healthy
       seeder:
+        condition: service_started
+      seeder-two:
         condition: service_started
     volumes:
       - fixture:/fixture:ro

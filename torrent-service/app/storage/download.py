@@ -8,6 +8,13 @@ from app.peers.piece import PieceDownloadError, download_piece
 
 
 async def download_file(reader, writer, state, metadata, destination, piece_timeout: float = 30) -> Path:
+    """Download using one established peer connection."""
+    async def fetch(index):
+        return await download_piece(reader, writer, state, metadata, index, piece_timeout)
+    return await download_verified_file(metadata, destination, fetch)
+
+
+async def download_verified_file(metadata, destination, fetch_piece) -> Path:
     """Publish a file only when all pieces verify; never overwrite a destination."""
     destination = Path(destination)
     if metadata.piece_count <= 0:
@@ -22,7 +29,7 @@ async def download_file(reader, writer, state, metadata, destination, piece_time
     try:
         with os.fdopen(fd, "wb") as output:
             for index in range(metadata.piece_count):
-                piece = await download_piece(reader, writer, state, metadata, index, piece_timeout)
+                piece = await fetch_piece(index)
                 output.write(piece)
         # Linking in the same directory publishes atomically and fails if the name exists.
         os.link(temp_path, destination)

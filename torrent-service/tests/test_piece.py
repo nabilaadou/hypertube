@@ -19,7 +19,7 @@ def piece_frame(index, offset, block):
 
 
 def metadata(data):
-    return SimpleNamespace(piece_count=1, length=len(data), piece_hashes=(hashlib.sha1(data).digest(),))
+    return SimpleNamespace(piece_count=1, length=len(data), piece_length=len(data), piece_hashes=(hashlib.sha1(data).digest(),))
 
 
 def ready():

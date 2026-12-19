@@ -3,12 +3,14 @@
 import asyncio
 import secrets
 import sys
+import tempfile
 import time
 from pathlib import Path
 
 from app.peers.handshake import PeerHandshakeError, open_peer
 from app.peers.messages import PeerMessageError, wait_until_ready
-from app.peers.piece import PieceDownloadError, download_single_piece
+from app.peers.piece import PieceDownloadError
+from app.storage.download import download_file
 from app.torrents.metadata import parse_metadata
 from app.trackers.http import TrackerError, announce
 
@@ -18,10 +20,12 @@ async def check_peer(peer, metadata, peer_id):
         print("Peer handshake succeeded; remote peer ID: {}".format(handshake.peer_id.hex()), flush=True)
         state = await wait_until_ready(reader, writer, metadata.piece_count)
         print("Peer unchoked us and has {} piece(s)".format(len(state.available)), flush=True)
-        piece = await download_single_piece(reader, writer, state, metadata)
-        if piece != Path("/fixture/data/sample.txt").read_bytes():
-            raise PieceDownloadError("Verified piece differs from the fixture")
-        print("Downloaded and verified {} bytes matching the fixture".format(len(piece)), flush=True)
+        with tempfile.TemporaryDirectory() as directory:
+            destination = Path(directory) / "sample.txt"
+            await download_file(reader, writer, state, metadata, destination)
+            if destination.read_bytes() != Path("/fixture/data/sample.txt").read_bytes():
+                raise PieceDownloadError("Downloaded file differs from the fixture")
+            print("Downloaded and verified {} bytes across {} pieces matching the fixture".format(metadata.length, metadata.piece_count), flush=True)
 
 
 def main():

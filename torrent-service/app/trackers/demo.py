@@ -8,6 +8,7 @@ from pathlib import Path
 
 from app.peers.handshake import PeerHandshakeError, open_peer
 from app.peers.messages import PeerMessageError, wait_until_ready
+from app.peers.piece import PieceDownloadError, download_single_piece
 from app.torrents.metadata import parse_metadata
 from app.trackers.http import TrackerError, announce
 
@@ -17,6 +18,10 @@ async def check_peer(peer, metadata, peer_id):
         print("Peer handshake succeeded; remote peer ID: {}".format(handshake.peer_id.hex()), flush=True)
         state = await wait_until_ready(reader, writer, metadata.piece_count)
         print("Peer unchoked us and has {} piece(s)".format(len(state.available)), flush=True)
+        piece = await download_single_piece(reader, writer, state, metadata)
+        if piece != Path("/fixture/data/sample.txt").read_bytes():
+            raise PieceDownloadError("Verified piece differs from the fixture")
+        print("Downloaded and verified {} bytes matching the fixture".format(len(piece)), flush=True)
 
 
 def main():
@@ -40,8 +45,8 @@ def main():
             print("Discovered seeder: {}:{} (announce interval: {} seconds)".format(peers[0].host, peers[0].port, response.interval), flush=True)
             try:
                 asyncio.run(check_peer(peers[0], metadata, peer_id))
-            except (PeerHandshakeError, PeerMessageError) as exc:
-                print("Waiting for peer handshake: {}".format(exc), flush=True)
+            except (PeerHandshakeError, PeerMessageError, PieceDownloadError) as exc:
+                print("Peer exchange failed: {}".format(exc), flush=True)
                 time.sleep(2)
                 continue
             return 0

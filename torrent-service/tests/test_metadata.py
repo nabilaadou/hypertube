@@ -15,6 +15,7 @@ def test_known_info_hash_and_fields():
     assert result.info_hash == "de3edc1dfa1958affac1dbdc8f34d4d6dac43f00"
     assert (result.name, result.length, result.piece_length, result.piece_count) == ("a.txt", 5, 16384, 1)
     assert result.announce == "http://localhost:8000"
+    assert result.piece_hashes == (PIECE,)
 
 
 def test_tracker_changes_do_not_change_info_hash():

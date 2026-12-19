@@ -16,6 +16,8 @@ async def torrent_metadata(request: Request):
             raise HTTPException(status_code=413, detail="Torrent file exceeds 2 MiB")
         data.extend(chunk)
     try:
-        return asdict(parse_metadata(bytes(data)))
+        metadata = asdict(parse_metadata(bytes(data)))
+        metadata.pop("piece_hashes")
+        return metadata
     except MetadataError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc

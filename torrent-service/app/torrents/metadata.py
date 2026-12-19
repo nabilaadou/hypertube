@@ -2,7 +2,7 @@
 
 import hashlib
 from dataclasses import dataclass
-from typing import Optional
+from typing import Optional, Tuple
 
 from app.bencode.decoder import BencodeError, Decoder
 
@@ -19,6 +19,7 @@ class TorrentMetadata:
     piece_count: int
     info_hash: str
     announce: Optional[str]
+    piece_hashes: Tuple[bytes, ...]
 
 
 def parse_metadata(data: bytes) -> TorrentMetadata:
@@ -62,4 +63,4 @@ def parse_metadata(data: bytes) -> TorrentMetadata:
         except UnicodeDecodeError as exc:
             raise MetadataError("Tracker address must be UTF-8") from exc
     start, end = decoder.info_span
-    return TorrentMetadata(decoded_name, length, piece_length, count, hashlib.sha1(data[start:end]).hexdigest(), announce)
+    return TorrentMetadata(decoded_name, length, piece_length, count, hashlib.sha1(data[start:end]).hexdigest(), announce, tuple(pieces[i:i + 20] for i in range(0, len(pieces), 20)))
